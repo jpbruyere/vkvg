@@ -337,16 +337,15 @@ typedef struct _vkvg_font_t* VkvgFont;
  * @param pointSize The font size in point unit, 1/72 of an inch.
  * @return A new VkvgFont or null if an error occured.
  */
-vkvg_public VkvgFont        vkvg_font_create (VkvgDevice dev, const char* queryString, float pointSize);
+vkvg_public VkvgFont        vkvg_font_create (VkvgDevice dev, const char* queryString);
 /**
  * @brief Create a new @ref VkvgFont from the provided font file, face index and size.
  * @param dev VkvgDevice holding the font cache.
  * @param fontFilePath a valid font file path.
  * @param faceIndex Usually 0, except for variable fonts or font file with multiple faces.
- * @param pointSize The font size in point unit, 1/72 of an inch.
  * @return
  */
-vkvg_public VkvgFont        vkvg_font_create_from_file (VkvgDevice dev, const char* fontFilePath, int faceIndex, float pointSize);
+vkvg_public VkvgFont        vkvg_font_create_from_file (VkvgDevice dev, const char* fontFilePath, int faceIndex);
 /**
  * @brief Get underlying font face object pointer, if freetype is enable, the FT_Face will be returned.
  * @param font a valid VkvgFont.
@@ -378,6 +377,18 @@ vkvg_public vkvg_status_t   vkvg_font_status (VkvgFont font);
  * @param font a valid VkvgFont.
  */
 vkvg_public void            vkvg_font_destroy (VkvgFont font);
+/**
+ * @brief vkvg_font_set_size
+ * @param font
+ * @param pointSize The font size in point unit, 1/72 of an inch.
+ */
+vkvg_public void vkvg_font_set_size (VkvgFont font, float pointSize);
+/**
+ * @brief vkvg_font_get_size
+ * @param font
+ * @return The font size in point unit, 1/72 of an inch.
+ */
+vkvg_public float vkvg_font_get_size (VkvgFont font);
 #if VKVG_DBG_STATS
 /**
  * @brief vkvg memory and vulkan statistiques.
@@ -1707,9 +1718,8 @@ vkvg_public void vkvg_select_font_face(VkvgContext ctx, const char* name);
  *
  * @param ctx a valid vkvg @ref context
  * @param path A valid font file path.
- * @param size Font size in point units.
  */
-vkvg_public void vkvg_load_font_from_path(VkvgContext ctx, const char* path, uint32_t size);
+vkvg_public void vkvg_load_font_from_path(VkvgContext ctx, const char* path);
 /**
  * @brief Select a new font by providing a pointer on the font file loaded in memory and its size in byte.
  *
@@ -1776,8 +1786,6 @@ vkvg_public void vkvg_text_extents(VkvgContext ctx, const char* utf8, vkvg_text_
  * @param extents A valid #vkvg_font_extents_t handle to be filled with current font extents.
  */
 vkvg_public void vkvg_font_extents(VkvgContext ctx, vkvg_font_extents_t* extents);
-
-//
 /**
  * @brief Create a new text run.
  *

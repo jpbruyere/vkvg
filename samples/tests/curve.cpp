@@ -148,6 +148,7 @@ void _long_curv(VkvgTest* test, vkvg_fill_rule_t fill_rule) {
 
     VkvgContext ctx = vkvg_create(test->surf);
     vkvg_clear(ctx);
+    vkvg_set_fill_rule(ctx, fill_rule);
 
     randomize_color(ctx);
     float x1 = rndf() * w;

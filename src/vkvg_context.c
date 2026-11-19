@@ -1266,23 +1266,23 @@ void vkvg_select_font_face(VkvgContext ctx, const char* name) {
     if (vkvg_status(ctx))
         return;
     RECORD(ctx, VKVG_CMD_SET_FONT_FACE, name);
-    vkvg_set_font(ctx, vkvg_font_create(ctx->dev, name, 12));
+    VkvgFont font = vkvg_font_create(ctx->dev, name);
+    vkvg_set_font(ctx, font);
+    vkvg_font_destroy(font);
 }
-void vkvg_load_font_from_path(VkvgContext ctx, const char* path, uint32_t size) {
+void vkvg_load_font_from_path(VkvgContext ctx, const char* path) {
     if (vkvg_status(ctx))
         return;
     RECORD(ctx, VKVG_CMD_SET_FONT_PATH, name);
-    vkvg_set_font(ctx, vkvg_font_create_from_file(ctx->dev, path, 0, size));
+    vkvg_set_font(ctx, vkvg_font_create_from_file(ctx->dev, path, 0));
 }
 void vkvg_set_font_size(VkvgContext ctx, uint32_t size) {
     if (vkvg_status(ctx))
         return;
     RECORD(ctx, VKVG_CMD_SET_FONT_SIZE, size);
-#ifdef VKVG_USE_FREETYPE
-    uint32_t newSize = size << 6;
-#else
-    uint32_t newSize = size;
-#endif
+    if (!ctx->currentFont) {
+
+    }
     //if (ctx->selectedCharSize == newSize)
     //    return;
     //ctx->selectedCharSize = newSize;

@@ -94,11 +94,10 @@ typedef struct _vkvg_context_save_t {
     vkvg_line_join_t        lineJoint;
     vkvg_fill_rule_t        curFillRule;
     vkvg_direction_t        textDirection;
-    //vkvg_font_face_t   selectedFont; // hold current face and size before cache addition
-    //vkvg_font_face_t*  currentFont;  // font ready for lookup
     push_constants          pushConsts;
     VkvgPattern             pattern;
     VkvgFont                currentFont;
+    //************************************
     vkvg_clip_state_t       clippingState;
     uint32_t                curClipRef;
     VkhImage                stencil;
@@ -106,7 +105,7 @@ typedef struct _vkvg_context_save_t {
 
 typedef struct _vkvg_context_t {
     vkvg_status_t    status;
-    atomic_int       references; // reference count
+    atomic_int       references;    // reference count
 
     uint32_t         curColor;
     float            lineWidth;

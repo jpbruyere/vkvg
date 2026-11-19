@@ -201,7 +201,8 @@ TEST(text_simple) {
     vkvg_paint(ctx);
     vkvg_set_source_rgb(ctx, 1, 1, 1);
 
-    vkvg_load_font_from_path(ctx, "data/DancingScript-Regular.ttf", 30);
+    vkvg_load_font_from_path(ctx, "data/DancingScript-Regular.ttf");
+    vkvg_set_font_size(ctx, 30);
     print_boxed(ctx, "abcdefghijklmnopqrstuvwxyz", 20, 60, 20);
     print_boxed(ctx, "ABC", 20, 160, 60);
     vkvg_select_font_face(ctx, "mono");
@@ -217,7 +218,8 @@ TEST(text_font_file_path) {
     vkvg_set_source_rgb(ctx, 0, 0, 0);
     vkvg_paint(ctx);
     vkvg_set_source_rgb(ctx, 1, 1, 1);
-    vkvg_load_font_from_path(ctx, "data/DancingScript-Regular.ttf", 30);
+    vkvg_load_font_from_path(ctx, "data/DancingScript-Regular.ttf");
+    vkvg_set_font_size(ctx, 30);
     print_boxed(ctx, "This is a test string!", 50, 20, 12);
     print_boxed(ctx, "This is a test string!", 50, 50, 20);
     print_boxed(ctx, "ANOTHER ONE TO CHECK..", 50, 80, 20);
@@ -272,7 +274,8 @@ TEST(text_random_font_and_size) {
 TEST(text) {
     VkvgContext ctx = vkvg_create(test->surf);
     vkvg_paint(ctx);
-    VkvgFont font = vkvg_font_create(test->device, "times", 30);
+    VkvgFont font = vkvg_font_create(test->device, "times");
+    vkvg_font_set_size(font, 30);
     vkvg_set_font(ctx, font);
     vkvg_font_extents_t fe = {0};
     vkvg_font_extents(ctx, &fe);
@@ -284,7 +287,8 @@ TEST(text) {
 
     vkvg_font_destroy(font);
 
-    font = vkvg_font_create(test->device, "noto sans jp", 30);
+    font = vkvg_font_create(test->device, "noto sans jp");
+    vkvg_font_set_size(font, 30);
     vkvg_set_font(ctx, font);
     vkvg_move_to(ctx, 40, penY);
     vkvg_show_text(ctx, "Galvanized by the quartz, The white rabbit just jumped on the red fox for the sake of the crows");
@@ -303,7 +307,8 @@ TEST(text) {
     vkvg_font_destroy(font);
 
     vkvg_set_text_direction(ctx, VKVG_HORIZONTAL);
-    font = vkvg_font_create(test->device, "Roboto:bold", 30);
+    font = vkvg_font_create(test->device, "Roboto:bold");
+    vkvg_font_set_size(font, 30);
     vkvg_set_font(ctx, font);
     vkvg_move_to(ctx, 40, penY);
     vkvg_show_text(ctx, "Galvanized by the quartz, The white rabbit just jumped on the red fox for the sake of the crows");
@@ -321,7 +326,7 @@ TEST(text_proto_sinaitic) {
     vkvg_paint(ctx);
     vkvg_set_source_rgb(ctx, 1, 1, 1);
 
-    vkvg_load_font_from_path(ctx, GET_PATH("Proto-Sinaitic15.ttf"), 30);
+    vkvg_load_font_from_path(ctx, GET_PATH("Proto-Sinaitic15.ttf"));
     print_boxed(ctx, "hwhy", 100, 150, 60);
 
     vkvg_destroy(ctx);
@@ -335,7 +340,8 @@ TEST(text_scalled_up) {
     vkvg_paint(ctx);
     vkvg_set_source_rgb(ctx, 1, 1, 1);
 
-    VkvgFont font = vkvg_font_create(test->device, "sans", 12);
+    VkvgFont font = vkvg_font_create(test->device, "sans");
+    vkvg_font_set_size(font, 12);
 
     vkvg_set_font(ctx,font);
     vkvg_move_to(ctx, 2, 15);
@@ -351,7 +357,8 @@ TEST(text_scale_down) {
     vkvg_paint(ctx);
     vkvg_set_source_rgb(ctx, 1, 1, 1);
 
-    VkvgFont font = vkvg_font_create(test->device, "sans", 60);
+    VkvgFont font = vkvg_font_create(test->device, "sans");
+    vkvg_font_set_size(font, 60);
 
     vkvg_set_font(ctx,font);
     vkvg_move_to(ctx, 2, 2);
@@ -369,7 +376,8 @@ TEST(text_rotated) {
     vkvg_paint(ctx);
     vkvg_set_source_rgb(ctx, 1, 1, 1);
 
-    VkvgFont font = vkvg_font_create(test->device, "sans", 12);
+    VkvgFont font = vkvg_font_create(test->device, "sans");
+    vkvg_font_set_size(font, 12);
 
     vkvg_rotate(ctx, 0.5);
 
@@ -388,7 +396,8 @@ TEST(text_rotated_scalled_up) {
     vkvg_paint(ctx);
     vkvg_set_source_rgb(ctx, 1, 1, 1);
 
-    VkvgFont font = vkvg_font_create(test->device, "sans", 12);
+    VkvgFont font = vkvg_font_create(test->device, "sans");
+    vkvg_font_set_size(font, 12);
 
     vkvg_rotate(ctx, 0.5);
     vkvg_scale(ctx, 5,5);
@@ -406,7 +415,8 @@ TEST(text_on_straight_path) {
     vkvg_paint(ctx);
     vkvg_set_source_rgb(ctx, 1, 1, 1);
 
-    VkvgFont font = vkvg_font_create(test->device, "times", 20);
+    VkvgFont font = vkvg_font_create(test->device, "times");
+    vkvg_font_set_size(font, 20);
 
     vkvg_set_font(ctx,font);
     vkvg_move_to(ctx, 30, 200);
@@ -429,7 +439,8 @@ TEST(text_on_curved_path) {
     vkvg_paint(ctx);
     vkvg_set_source_rgb(ctx, 1, 1, 1);
 
-    VkvgFont font = vkvg_font_create(test->device, "times", 20);
+    VkvgFont font = vkvg_font_create(test->device, "times");
+    vkvg_font_set_size(font, 20);
 
     vkvg_set_font(ctx,font);
     vkvg_move_to(ctx, 30, 200);
@@ -452,7 +463,8 @@ TEST(text_on_path_with_transform) {
     vkvg_paint(ctx);
     vkvg_set_source_rgb(ctx, 1, 1, 1);
 
-    VkvgFont font = vkvg_font_create(test->device, "times", 20);
+    VkvgFont font = vkvg_font_create(test->device, "times");
+    vkvg_font_set_size(font, 20);
 //    vkvg_rotate(ctx, -0.3f);
     vkvg_scale(ctx, 2,2);
 
@@ -480,7 +492,8 @@ TEST(text_on_path_with_rot) {
     vkvg_rotate(ctx, -0.3f);
     vkvg_scale(ctx, 2,2);
 
-    VkvgFont font = vkvg_font_create(test->device, "times", 30);
+    VkvgFont font = vkvg_font_create(test->device, "times");
+    vkvg_font_set_size(font, 30);
 
     vkvg_set_font(ctx,font);
     vkvg_move_to(ctx, 30, 200);
@@ -503,7 +516,8 @@ TEST(text_on_path_offset) {
     vkvg_paint(ctx);
     vkvg_set_source_rgb(ctx, 1, 1, 1);
 
-    VkvgFont font = vkvg_font_create(test->device, "times", 20);
+    VkvgFont font = vkvg_font_create(test->device, "times");
+    vkvg_font_set_size(font, 20);
 
     vkvg_set_font(ctx,font);
     vkvg_move_to(ctx, 30, 200);

@@ -282,7 +282,8 @@ void draw(VkvgSurface surfFont) {
         FcPatternGetString (font, FC_FAMILY, 0, &family_name);
         FcPatternGetString (font, FC_STYLE, 0, &style_variant);
         FcPatternGetBool(font, FC_VARIABLE, 0, &var);
-        VkvgFont f = vkvg_font_create_from_file(device, (char*)fontFile, index, fontSize);
+        VkvgFont f = vkvg_font_create_from_file(device, (char*)fontFile, index);
+        vkvg_font_set_size(f, fontSize);
         if (vkvg_font_status(f)) {
             printf("Error trying to load %s, from %s\n", txtBuffCopy, fontFile);
             fflush(stdout);
@@ -528,7 +529,8 @@ int main(int argc, char* argv[]) {
 
     strcpy (txtBuffer, "sans");
     txtBuffPtr = 4;
-    sans16 = vkvg_font_create(device, "sans", 16);
+    sans16 = vkvg_font_create(device, "sans");
+    vkvg_font_set_size(sans16, 16);
 
     while (!vkengine_should_close(e)) {
         glfwPollEvents();

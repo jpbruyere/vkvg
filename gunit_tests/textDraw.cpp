@@ -16,15 +16,15 @@ class TextDrawTest : public DrawTestBase {
 static const char* txt = "Galvanized by the quartz, the white rabbit just jumped on the red fox for the sake of the crows";
 
 TEST_F(TextDrawTest, References) {
-    VkvgFont font = vkvg_font_create(dev, "sans", 12);
+    VkvgFont font = vkvg_font_create(dev, "sans");
     EXPECT_EQ(VKVG_STATUS_SUCCESS, vkvg_font_status(font));
     vkvg_font_destroy(font);
 
-    font = vkvg_font_create(dev, "Sans", 12);
+    font = vkvg_font_create(dev, "Sans");
     EXPECT_EQ(VKVG_STATUS_SUCCESS, vkvg_font_status(font));
     vkvg_font_destroy(font);
 
-    font = vkvg_font_create(dev, "noto sans jp", 12);
+    font = vkvg_font_create(dev, "noto sans jp");
     EXPECT_EQ(VKVG_STATUS_SUCCESS, vkvg_font_status(font));
     vkvg_font_destroy(font);
 
@@ -57,7 +57,8 @@ TEST_F(TextDrawTest, ShowText) {
 
     VkvgContext ctx = vkvg_create(surf);
     vkvg_paint(ctx);
-    VkvgFont font = vkvg_font_create(dev, "sans", 30);
+    VkvgFont font = vkvg_font_create(dev, "sans");
+    vkvg_font_set_size(font, 30);
     vkvg_set_font(ctx, font);
     vkvg_font_extents_t fe = {0};
     vkvg_font_extents(ctx, &fe);
@@ -69,7 +70,8 @@ TEST_F(TextDrawTest, ShowText) {
 
     vkvg_font_destroy(font);
 
-    font = vkvg_font_create(dev, "noto sans jp", 30);
+    font = vkvg_font_create(dev, "noto sans jp");
+    vkvg_font_set_size(font, 30);
     vkvg_set_font(ctx, font);
     vkvg_move_to(ctx, 40, penY);
     vkvg_show_text(ctx, txt);
@@ -88,7 +90,8 @@ TEST_F(TextDrawTest, ShowText) {
     vkvg_font_destroy(font);
 
     vkvg_set_text_direction(ctx, VKVG_HORIZONTAL);
-    font = vkvg_font_create(dev, "Roboto:bold", 30);
+    font = vkvg_font_create(dev, "Roboto:bold");
+    vkvg_font_set_size(font, 30);
     vkvg_set_font(ctx, font);
     vkvg_move_to(ctx, 40, penY);
     vkvg_show_text(ctx, txt);
@@ -108,7 +111,8 @@ TEST_F(TextDrawTest, scale_up) {
     vkvg_paint(ctx);
     vkvg_set_source_rgb(ctx, 1, 1, 1);
 
-    VkvgFont font = vkvg_font_create(dev, "sans", 12);
+    VkvgFont font = vkvg_font_create(dev, "sans");
+    vkvg_font_set_size(font, 12);
 
     vkvg_set_font(ctx,font);
     vkvg_move_to(ctx, 2, 15);
@@ -128,7 +132,8 @@ TEST_F(TextDrawTest, scale_down) {
     vkvg_paint(ctx);
     vkvg_set_source_rgb(ctx, 1, 1, 1);
 
-    VkvgFont font = vkvg_font_create(dev, "sans", 60);
+    VkvgFont font = vkvg_font_create(dev, "sans");
+    vkvg_font_set_size(font, 60);
 
     vkvg_set_font(ctx,font);
     vkvg_move_to(ctx, 200, 200);
@@ -144,7 +149,8 @@ TEST_F(TextDrawTest, text_on_path) {
     vkvg_set_source_rgb(ctx, 0, 0, 0);
     vkvg_paint(ctx);
     vkvg_set_source_rgb(ctx, 1, 1, 1);
-    VkvgFont font = vkvg_font_create(dev, "sans", 20);
+    VkvgFont font = vkvg_font_create(dev, "sans");
+    vkvg_font_set_size(font, 20);
 
     vkvg_rotate(ctx, -0.2f);
     vkvg_scale(ctx, 1.5f,1.5f);
