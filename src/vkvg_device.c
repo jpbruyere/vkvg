@@ -93,7 +93,6 @@ void _device_init(VkvgDevice dev, const vkvg_device_create_info_t* info) {
 
     if (dev->threadAware) {
         mtx_init(&dev->mutex, mtx_plain);
-        mtx_init(&dev->fontCache->mutex, mtx_plain);
         dev->threadAware = true;
     }
 
@@ -388,7 +387,6 @@ void vkvg_device_destroy(VkvgDevice dev) {
 
     if (dev->threadAware) {
         mtx_destroy(&dev->mutex);
-        mtx_destroy(&dev->fontCache->mutex);
     }
 
     if (dev->holdVkhDev) {

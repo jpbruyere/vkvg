@@ -9,6 +9,7 @@
 
 #include "vkvg_internal.h"
 #include "vkh_buffer.h"
+#include "rwlock.h"
 
 #ifdef VKVG_USE_FREETYPE
 #include <ft2build.h>
@@ -152,15 +153,14 @@ static inline int get_utf8_char_length(uint8_t first_byte) {
     return utf8_len_table[first_byte];
 }
 
-typedef struct _tex_ref_t           tex_ref_t;//?
-typedef struct _tex_ref_t          *TexRef;
+typedef struct _cache_line_t       *CacheLine;
 typedef struct _vkvg_font_buffer_t *FontBuffer;
 typedef struct _vkvg_font_face_t   *FontFace;
 typedef struct _vkvg_font_size_t   *FontSize;
 
 // texture coordinates of one character in font cache array texture.
-typedef struct _char_ref {
-    TexRef      texRef;    /* glyph bitmap ref */
+typedef struct _glyph_ref {
+    CacheLine   line;       /* glyph bitmap ref */
     vec2i16     bmpDiff;    /* Difference in pixel between char bitmap top left corner and char glyph*/
     vec4        bounds;     /* normalized float bounds of character bitmap in font cache texture. */
 #ifdef VKVG_USE_FREETYPE
@@ -172,16 +172,16 @@ typedef struct _char_ref {
 
 // Current location in font cache texture array for new character addition. Each font holds such structure to locate
 // where to upload new chars.
-typedef struct _tex_ref_t {
+typedef struct _cache_line_t {
     uint8_t pageIdx;  /* Current page number in font cache */
     int     penY;     /* Current Y in cache for next char addition */
     int     height;   /* Height of current line pointed by this structure in pixel */
     bool    released; /* True after font destroy, may be reused for another font */
-} tex_ref_t;
+} cache_line_t;
 
 DIAGNOSTIC_DISABLE_UNUSED
 
-CTOR_ARRAY(TexRef)
+CTOR_ARRAY(CacheLine)
 CTOR_ARRAY(uint64_t)
 CTOR_ARRAY(VkvgFont)
 ARRAY_DEL_ELT(VkvgFont)
@@ -189,12 +189,13 @@ ARRAY_DEL_ELT(VkvgFont)
 CTOR_ARRAY(FontSize)
 ARRAY_DEL_ELT(FontSize)
 
-typedef struct _tex_page_t {
-    array_TexRef    lines;
+typedef struct _cache_page_t {
+    array_CacheLine lines;
     float           penY;
-} tex_page_t;
+    uint64_t        usageCounter;//incremented on each usage to purge cache from least accessed pages
+} cache_page_t;
 
-CTOR_ARRAY(tex_page_t)
+CTOR_ARRAY(cache_page_t)
 
 /* Font identification structure */
 typedef struct _vkvg_font_face_t{
@@ -203,17 +204,16 @@ typedef struct _vkvg_font_face_t{
     int             faceIndex;
 #ifdef VKVG_USE_FREETYPE
     FT_Face         face;     /* FreeType face*/
-    mtx_t           mutex;    /* Only one font size at a time may use this face */
     signed long*    coords;   /* Active coordinates for variable fonts */
+    #ifdef VKVG_USE_HARFBUZZ
+    hb_face_t*      hb_face;
+    #endif
     unsigned int    numAxis;  /* face axis count */
 #else
     stbtt_fontinfo  stbInfo; /* stb_truetype structure */
     int             ascent;  /* unscalled stb font metrics */
     int             descent;
     int             lineGap;
-#endif
-#ifdef VKVG_USE_HARFBUZZ
-    hb_font_t*      hb_font; /* HarfBuzz font instance*/
 #endif
     array_FontSize  sizes;   /* loaded font size array */
 } vkvg_font_face_t;
@@ -225,6 +225,9 @@ typedef struct _vkvg_font_buffer_t {
     uint64_t    fontPathHash;
     size_t      bufferSize;
     unsigned char*  buffer;
+#if defined(VKVG_USE_FREETYPE) && defined(VKVG_USE_HARFBUZZ)
+    hb_blob_t*      hb_blob;
+#endif
     array_FontFace  faces;
 } vkvg_font_buffer_t;
 
@@ -233,13 +236,25 @@ ARRAY_DEL_ELT(FontBuffer)
 
 DIAGNOSTIC_RESTORE_UNUSED
 
+typedef struct _font_var_t {
+    uint32_t    tag;
+#ifdef VKVG_USE_HARFBUZZ
+    float       value;
+#else
+    signed long value;
+#endif
+} font_var_t;
+
 typedef struct _vkvg_font_size_t {
     FontFace        face;
     VkvgDevice      dev;        // to access font cache when required
     uint32_t        pxSize;     // self computed pix size from pt with surface dpy used for size matching.
 #ifdef VKVG_USE_FREETYPE
     FT_Size         ftSize;   /* FT size rec */
-    signed long*    coords;   /* Variable fonts axes coordinates */
+    //font_var_t*     coords;   /* Variable fonts axes coordinates */
+    #ifdef VKVG_USE_HARFBUZZ
+    hb_font_t*      hb_font;    /* HarfBuzz font instance*/
+    #endif
 #else
     float           charSize; /* Font size in pixel */
     float           scale;    /* scale factor for the given size */
@@ -247,11 +262,11 @@ typedef struct _vkvg_font_size_t {
     int             descent;
     int             lineGap;
 #endif
-    glyph_ref*      charLookup;/* Lookup table of characteres in cache, if not found, upload is queued*/
-    array_TexRef    texLines;  /* texture reference where to add new glyph bmp's in cache */
-    int             penX;      /* Current X in cache for next char addition */
-    float           height;    /* Height in pixel */
-    uint64_t        lastUse;   /* ms tick since last use */
+    glyph_ref*      charLookup; /* Lookup table of characteres in cache, if not found, upload is queued*/
+    array_CacheLine lines;      /* texture reference where to add new glyph bmp's in cache */
+    int             penX;       /* Current X in cache for next char addition */
+    float           height;     /* Height in pixel */
+    //uint64_t        lastUse;   /* ms tick since last use */
 } vkvg_font_size_t;
 
 typedef struct _vkvg_font_t {
@@ -261,7 +276,8 @@ typedef struct _vkvg_font_t {
     FontFace        face;
     VkvgDevice      dev;        // to access font cache when required
 #ifdef VKVG_USE_FREETYPE
-    FT_F26Dot6      ptSize; /* Font size in Point as fixed float 26.6 */
+    FT_F26Dot6      ptSize;     /* Font size in Point as fixed float 26.6 */
+    //font_var_t*     coords;     // font variation coordinates
 #else
     float           charSize; /* Font size in pixel */
     float           scale;    /* scale factor for the given size */
@@ -269,7 +285,7 @@ typedef struct _vkvg_font_t {
     int             descent;
     int             lineGap;
 #endif
-    vkvg_font_size_t* curSize;
+    FontSize          curSize;
     bool              hasScale;
     float             scale;
 } vkvg_font_t;
@@ -301,18 +317,20 @@ typedef struct _font_cache_t {
     VkFormat        texFormat;    /* Format of the fonts texture array */
     uint8_t         texPixelSize; /* Size in byte of a single pixel in a font texture */
     VkFence         uploadFence;  /* Signaled when upload is finished */
-    mtx_t           mutex;        /* font cache global mutex, used only if device is in thread aware mode (see:
-                                     vkvg_device_set_thread_aware) */
+    rwlock_t*       rwlock;       /* font cache global rw lock, used only if device is in thread aware mode
+                                     (see: vkvg_device_set_thread_aware) */
+    FontSize        activeSize;   /* if not null, that size uniquely holds write lock */
+
     array_FontBuffer fontBuffers;
-    array_tex_page_t texPages;
+    array_cache_page_t texPages;
 } font_cache_t;
 
-#define LOCK_FONTCACHE(dev)                                                                                            \
+/*#define LOCK_FONTCACHE(dev)                                                                                            \
     if (dev->threadAware)                                                                                              \
         mtx_lock(&dev->fontCache->mutex);
 #define UNLOCK_FONTCACHE(dev)                                                                                          \
     if (dev->threadAware)                                                                                              \
-        mtx_unlock(&dev->fontCache->mutex);
+        mtx_unlock(&dev->fontCache->mutex);*/
 
 // Precompute everything necessary to measure and draw one line of text, usefull to draw the same text multiple times.
 typedef struct _vkvg_text_run_t {

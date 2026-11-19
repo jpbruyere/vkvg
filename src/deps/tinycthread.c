@@ -27,6 +27,8 @@ freely, subject to the following restrictions:
  * Fixed time retrieval on POSIX systems.
  */
 
+#if !__has_include(<threads.h>)
+
 #include "tinycthread.h"
 #include <stdlib.h>
 
@@ -524,3 +526,4 @@ int _tthread_clock_gettime(clockid_t clk_id, struct timespec* ts) {
     return 0;
 }
 #endif // _TTHREAD_EMULATE_CLOCK_GETTIME_
+#endif /* !__has_include(<threads.h>) */

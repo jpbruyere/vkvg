@@ -46,7 +46,7 @@ freely, subject to the following restrictions:
  * documentation. A good place to start is:
  * tinycthread.h.
  */
-
+#if !__has_include(<threads.h>)
 /* Which platform are we on? */
 #if !defined(_TTHREAD_PLATFORM_DEFINED_)
 #if defined(_WIN32) || defined(__WIN32__) || defined(__WINDOWS__)
@@ -439,4 +439,5 @@ void* tss_get(tss_t key);
  */
 int tss_set(tss_t key, void* val);
 
+#endif /* !__has_include(<threads.h>) */
 #endif /* _TINYTHREAD_H_ */

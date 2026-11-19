@@ -33,6 +33,11 @@ static type* array_last_##type (array_##type* arr) {                \
         return NULL;                                                \
     return &arr->elements[arr->count - 1];                          \
 }                                                                   \
+static bool array_is_empty_##type (array_##type* arr) {             \
+    if (!arr->count)                                                \
+        return true;                                                \
+    return arr->count == 0;                                         \
+}                                                                   \
 static void array_destroy_##type (array_##type* arr) {              \
     if (arr && arr->size > 0) {                                     \
         free(arr->elements);                                        \
