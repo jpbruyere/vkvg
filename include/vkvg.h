@@ -604,6 +604,9 @@ typedef struct {
     const char*        fontsDirectories;    /**< Coma sepparated list of font directories to scan.
                                                  With font-config, leave empty for default system configuration.
                                                  Set FONTCONFIG_SYSROOT env variable if font-config complaints.*/
+    uint32_t           contextCacheSize;    /**< context are cached for fast instancing, control max count here */
+    uint32_t           fontCacheMaxPages;   /**< array texture is used to cache glyph's, control max layer count here,
+                                                 if 0, the physical device limit is used. */
 } vkvg_device_create_info_t;
 
 vkvg_public
@@ -1736,7 +1739,7 @@ vkvg_public void vkvg_load_font_from_memory(VkvgContext ctx, unsigned char* font
  * @param ctx a valid vkvg @ref context
  * @param size
  */
-vkvg_public void vkvg_set_font_size(VkvgContext ctx, uint32_t size);
+vkvg_public void vkvg_set_font_size(VkvgContext ctx, float size);
 /**
  * @brief vkvg_set_text_direction
  * @param ctx

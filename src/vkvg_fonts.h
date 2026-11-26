@@ -34,11 +34,4 @@ typedef struct _vkvg_font_t {
     float             scale;
 } vkvg_font_t;
 
-
-glyph_ref get_cached_glyph (VkvgDevice dev, FontSize font, uint32_t gIndex);
-glyph_ref _put_glyph_in_cache(VkvgDevice dev, FontSize font, uint32_t gindex);
-void _flush_chars_to_tex(FontSize f);
-
-bool try_get_or_create_font_size (VkvgContext ctx, VkvgFont font);
-void _font_size_destroy (FontSize font);
 #endif

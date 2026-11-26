@@ -28,6 +28,25 @@ static int array_add_##type (array_##type* arr, type elt) {         \
     arr->elements[arr->count++] = elt;                              \
     return arr->count - 1;                                          \
 }                                                                   \
+static int array_insert_##type (array_##type* arr, uint32_t index, type elt) {  \
+    if (arr->size <= arr->count) {                                              \
+        uint32_t newSize = arr->size expansion;                                 \
+        type *elts = (type*)realloc(arr->elements, newSize * sizeof(type));     \
+        if (elts == NULL)                                                       \
+            return -1;                                                          \
+        arr->elements = elts;                                                   \
+        arr->size = newSize;                                                    \
+    }                                                                           \
+    int32_t rem = arr->count - index;                                           \
+    if (rem > 0) {                                                              \
+        memmove (&arr->elements[index], &arr->elements[index + 1], rem * sizeof(type)); \
+        arr->elements[index] = elt;                                             \
+        arr->count++;                                                           \
+        return index;                                                           \
+    }                                                                           \
+    arr->elements[arr->count++] = elt;                                          \
+    return arr->count - 1;                                                      \
+}                                                                   \
 static type* array_last_##type (array_##type* arr) {                \
     if (!arr->count)                                                \
         return NULL;                                                \
@@ -45,6 +64,11 @@ static void array_destroy_##type (array_##type* arr) {              \
         arr->count = 0;                                             \
         arr->size = 0;                                              \
     }                                                               \
+}                                                                   \
+static void array_reset_##type (array_##type* arr) {                \
+    if (arr && arr->size > 0) {                                     \
+        arr->count = 0;                                             \
+    }                                                               \
 }
 #define ARRAY_DEL_ELT(type)                                         \
 static void array_del_##type (array_##type* arr, type elt) {        \
@@ -58,6 +82,14 @@ static void array_del_##type (array_##type* arr, type elt) {        \
     }                                                               \
     if (i < arr->count - 1)                                         \
         memmove (&arr->elements[i], &arr->elements[i + 1], (arr->count - i - 1) * sizeof(type)); \
+    arr->count--;                                                   \
+}                                                                   \
+static void array_del_at##type (array_##type* arr, uint32_t index) {\
+    if (index >= arr->count) {                                      \
+        return;                                                     \
+    }                                                               \
+    if (index < arr->count - 1)                                     \
+        memmove (&arr->elements[index], &arr->elements[index + 1], (arr->count - index - 1) * sizeof(type)); \
     arr->count--;                                                   \
 }
 

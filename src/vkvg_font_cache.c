@@ -78,13 +78,50 @@ do { \
 #include "stb_truetype.h"
 #endif
 //static float defaultFontSizePT = 12.f;
+uint32_t find_oldest_page_idx (font_cache_t *cache) {
+    uint32_t  idx = 0;
+    uint64_t min_tick = atomic_load_explicit(&cache->texPages.elements[idx].lastUse, memory_order_relaxed);
 
+    for (size_t i = 1; i < cache->texPages.count; i++) {
+        uint64_t t = atomic_load_explicit(&cache->texPages.elements[i].lastUse, memory_order_relaxed);
+        if (t < min_tick) {
+            min_tick = t;
+            idx = i;
+        }
+    }
+    return idx;
+}
 static inline uint32_t get_face_glyph_count (FontFace face) {
 #ifdef VKVG_USE_FREETYPE
     return face->face->num_glyphs;
 #else
     return face->stbInfo.numGlyphs;
 #endif
+}
+void reset_cache_page (font_cache_t* cache, uint32_t idx) {
+    cache_page_t* p = &cache->texPages.elements[idx];
+    for (int i = 0; i < p->lines.count; ++i) {
+        CacheLine l = p->lines.elements[i];
+        if (l->fontSize) {
+            uint32_t gCount = get_face_glyph_count(l->fontSize->face);
+            for (int c = 0; c < gCount; ++c) {
+                glyph_ref* g = &l->fontSize->charLookup[c];
+                if (g->line == l) {
+                    g->line = NULL;
+                }
+                if (l->fontSize->penX < 99999 &&
+                    l == *array_last_CacheLine(&l->fontSize->lines)) {
+                    //last cacheline in fontSize is current place where to put glyph in cache
+                    l->fontSize->penX = 99999;//will trigger _init_next_line_in_tex_cache for next glyph caching
+                }
+            }
+            array_del_CacheLine(&l->fontSize->lines, l);
+        }
+        free(p->lines.elements[i]);
+    }
+    array_reset_CacheLine(&p->lines);
+    p->penY = 0;
+    _font_cache_touch_page(cache, p);
 }
 void _fonts_cache_update_font_descriptor_set (VkvgDevice dev) {
     VkDescriptorImageInfo descSrcTex = vkh_image_get_descriptor(dev->fontCache->texture, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
@@ -96,7 +133,7 @@ void _fonts_cache_update_font_descriptor_set (VkvgDevice dev) {
                                                 .pImageInfo      = &descSrcTex};
     vkUpdateDescriptorSets(dev->vkDev, 1, &writeDescriptorSet, 0, NULL);
 }
-void _fonts_cache_create(VkvgDevice dev, const char* fontDirs) {
+void _fonts_cache_create(VkvgDevice dev, const char* fontDirs, uint32_t maxCachePages) {
     LOG(VKVG_LOG_FONT, "Font cache create\n");
     font_cache_t* cache = (font_cache_t*)calloc(1, sizeof(font_cache_t));
 
@@ -184,10 +221,23 @@ void _fonts_cache_create(VkvgDevice dev, const char* fontDirs) {
     cache->texFormat    = VK_FORMAT_R8_UNORM;
     cache->texPixelSize = 1;
 #endif
+    VkImageFormatProperties imgProps;
+    VK_CHECK_RESULT(vkGetPhysicalDeviceImageFormatProperties(dev->phy,
+         cache->texFormat, VK_IMAGE_TYPE_2D, VK_IMAGE_TILING_OPTIMAL,
+         VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
+         0, &imgProps));
+    if (maxCachePages > 0 && maxCachePages < imgProps.maxArrayLayers)
+        cache->maxPages = maxCachePages;
+    else
+        cache->maxPages = imgProps.maxArrayLayers;
+
+    atomic_init(&cache->tick, 0);
 
     cache->texPages = array_create_cache_page_t(FONT_CACHE_INIT_LAYERS);
     for (int i = 0; i < FONT_CACHE_INIT_LAYERS; ++i) {
-        array_add_cache_page_t(&cache->texPages, (cache_page_t){array_create_CacheLine(10), 0.f});
+        cache_page_t p = {array_create_CacheLine(10), 0.f};
+        atomic_init(&p.lastUse, 0);
+        array_add_cache_page_t(&cache->texPages, p);
     }
     cache->texture   = vkh_tex2d_array_create(
         dev->vkhDev, cache->texFormat, FONT_PAGE_SIZE, FONT_PAGE_SIZE, FONT_CACHE_INIT_LAYERS, VKH_MEMORY_USAGE_GPU_ONLY,
@@ -250,8 +300,7 @@ void _font_buffer_destroy (font_cache_t* cache, FontBuffer fontBuffer) {
     array_del_FontBuffer(&cache->fontBuffers, fontBuffer);
     free(fontBuffer);
 }
-void _font_face_destroy (FontSize font) {
-    FontFace face = font->face;
+void _font_face_destroy (FontFace face) {
     LOG(VKVG_LOG_FONT, "FontFace destroy: %s\n", get_face_family_name(face));
     array_destroy_FontSize(&face->sizes);
     array_destroy_uint64_t(&face->queryHashes);
@@ -266,11 +315,12 @@ void _font_face_destroy (FontSize font) {
 #endif
 
     if (face->fontBuffer->faces.count == 0) {
-        _font_buffer_destroy(font->dev->fontCache, face->fontBuffer);
+        _font_buffer_destroy(face->dev->fontCache, face->fontBuffer);
     }
     free(face);
 }
 void _font_size_destroy (FontSize font) {
+    LOG(VKVG_LOG_FONT, "Font size destroy: %s\n", get_face_family_name(font->face));
 #ifdef VKVG_USE_FREETYPE
     FT_Done_Size(font->ftSize);
     /*if (font->coords)
@@ -278,18 +328,18 @@ void _font_size_destroy (FontSize font) {
 #endif
 
     for (int i = 0; i < font->lines.count; ++i) {
-        LOG(VKVG_LOG_FONT, "\treleased line %d of page %d\n", i, font->lines.elements[i]->pageIdx);
-        font->lines.elements[i]->released = true;
+        cache_line_t* l = font->lines.elements[i];
+        LOG(VKVG_LOG_FONT, "\treleased line %d at %d on page %d\n", i, l->penY, l->pageIdx);
+        l->fontSize = NULL;
     }
-    array_destroy_CacheLine(&font->lines);
 
+    array_destroy_CacheLine(&font->lines);
     array_del_FontSize(&font->face->sizes , font);
 
-    if (font->face->sizes.count == 0)
-        _font_face_destroy(font);
-    free(font->charLookup);
+    /*if (font->face->sizes.count == 0)
+        _font_face_destroy(font->face);*/
 
-    vkvg_device_destroy(font->dev);
+    free(font->charLookup);
     free(font);
     font = NULL;
 }
@@ -308,6 +358,7 @@ void _font_cache_destroy(VkvgDevice dev) {
                 //while (vkvg_font_get_reference_count(fonts[k]) > 0)
                     _font_size_destroy (fonts[k]);
             }
+            _font_face_destroy(faces[j]);
         }
     }
     array_destroy_FontBuffer(&cache->fontBuffers);
@@ -320,7 +371,7 @@ void _font_cache_destroy(VkvgDevice dev) {
         int freeLines = 0;
         for (int j = 0; j < p->lines.count; ++j) {
 #if DEBUG
-            if (p->lines.elements[j]->released)
+            if (p->lines.elements[j]->fontSize == NULL)
                 freeLines++;
 #endif
             free(p->lines.elements[j]);
@@ -353,6 +404,11 @@ void _increase_font_tex_array(VkvgDevice dev) {
     LOG(VKVG_LOG_FONT, "_increase_font_tex_array\n");
 
     font_cache_t* cache = dev->fontCache;
+    if (cache->texPages.count + FONT_CACHE_INIT_LAYERS > cache->maxPages) {
+        uint32_t oldestP = find_oldest_page_idx(cache);
+        reset_cache_page(cache, oldestP);
+        return;
+    }
 
     vkWaitForFences(dev->vkDev, 1, &cache->uploadFence, VK_TRUE, UINT64_MAX);
     ResetFences(dev->vkDev, 1, &cache->uploadFence);
@@ -362,6 +418,7 @@ void _increase_font_tex_array(VkvgDevice dev) {
     uint8_t oldSize = cache->texPages.count;
     for (int i = 0; i < FONT_CACHE_INIT_LAYERS; ++i) {
         cache_page_t tp = (cache_page_t){array_create_CacheLine(10), 0.f};
+        _font_cache_touch_page(cache, &tp);
         if (array_add_cache_page_t(&cache->texPages, tp) < 0)
             array_destroy_CacheLine(&tp.lines);
     }
@@ -414,14 +471,15 @@ void _increase_font_tex_array(VkvgDevice dev) {
 // flush font stagging buffer to cache texture array
 // Trigger stagging buffer to be uploaded in font cache. Groupping upload improve performances.
 void _flush_chars_to_tex(FontSize f) {
-    font_cache_t* cache = f->dev->fontCache;
+    VkvgDevice dev = f->face->dev;
+    font_cache_t* cache = dev->fontCache;
     if (cache->stagingX == 0) // no char in stagging buff to flush
         return;
     cache_line_t l = *f->lines.elements[f->lines.count - 1];
 
     LOG(VKVG_LOG_FONT, "_flush_chars_to_tex pen(%d, %d)\n", f->penX, l.penY);
-    vkWaitForFences(f->dev->vkDev, 1, &cache->uploadFence, VK_TRUE, UINT64_MAX);
-    ResetFences(f->dev->vkDev, 1, &cache->uploadFence);
+    vkWaitForFences(dev->vkDev, 1, &cache->uploadFence, VK_TRUE, UINT64_MAX);
+    ResetFences(dev->vkDev, 1, &cache->uploadFence);
 
     vkResetCommandBuffer(cache->cmd, 0);
 
@@ -450,7 +508,7 @@ void _flush_chars_to_tex(FontSize f) {
 
     VK_CHECK_RESULT(vkEndCommandBuffer(cache->cmd));
 
-    _device_submit_cmd(f->dev, &cache->cmd, cache->uploadFence);
+    _device_submit_cmd(dev, &cache->cmd, cache->uploadFence);
 
     f->penX += cache->stagingX;
     cache->stagingX = 0;
@@ -459,17 +517,18 @@ void _flush_chars_to_tex(FontSize f) {
 
 /// Start a new line in font cache, increase texture layer count if needed.
 void _init_next_line_in_tex_cache(FontSize f) {
-    font_cache_t* cache = f->dev->fontCache;
+    VkvgDevice dev = f->face->dev;
+    font_cache_t* cache = dev->fontCache;
 
     for (int i = 0; i < cache->texPages.count; ++i) {
         cache_page_t* page = &cache->texPages.elements[i];
         //search free lines
         for (int j = 0; j < page->lines.count; ++j) {
-            if (page->lines.elements[j]->released &&
+            if (!page->lines.elements[j]->fontSize &&
                 page->lines.elements[j]->height == f->height) {
                 // reuse freed line
                 CacheLine lp = page->lines.elements[j];
-                lp->released = false;
+                lp->fontSize = f;
                 array_add_CacheLine(&f->lines, lp);
                 f->penX    = 0;
                 LOG(VKVG_LOG_FONT, "Reusing page %d line %d for %s\n", i, j, get_face_family_name(f->face));
@@ -480,9 +539,10 @@ void _init_next_line_in_tex_cache(FontSize f) {
             continue;
 
         CacheLine l = (CacheLine)calloc(1, sizeof(cache_line_t));
-        l->height = f->height;
-        l->pageIdx = (unsigned char)i;
-        l->penY    = page->penY;
+        l->height   = f->height;
+        l->pageIdx  = (unsigned char)i;
+        l->penY     = page->penY;
+        l->fontSize = f;
         array_add_CacheLine(&f->lines, l);
         array_add_CacheLine(&page->lines, l);
         f->penX    = 0;
@@ -491,7 +551,7 @@ void _init_next_line_in_tex_cache(FontSize f) {
         return;
     }
     _flush_chars_to_tex(f);
-    _increase_font_tex_array(f->dev);
+    _increase_font_tex_array(dev);
     _init_next_line_in_tex_cache(f);
 }
 /*void _font_cache_update_context_descset(VkvgContext ctx) {
@@ -523,7 +583,6 @@ glyph_ref _put_glyph_in_cache(VkvgDevice dev, FontSize font, uint32_t gindex) {
         res = FT_Load_Glyph(font->face->face, 0, FT_LOAD_RENDER);
         if (res) {
             LOGE("Fatal: FT_Load_Glyph error 0x%x for default glyph 0\n", res);
-            //font->status = VKVG_STATUS_INVALID_FONT;
             return (glyph_ref) {0};
         }
     }
@@ -657,6 +716,7 @@ bool try_create_font_face_from_path (VkvgDevice dev, const char *fontFile, int f
             }
         }
         LOG(VKVG_LOG_FONT, "Font buffer without a face\n");
+        return false;
     } else {
         FILE *file = fopen(fontFile, "rb");
         if (!file) {
@@ -697,6 +757,7 @@ bool try_create_font_face_from_path (VkvgDevice dev, const char *fontFile, int f
     newFace->fontBuffer = buffPtr;
     newFace->queryHashes = array_create_uint64_t(2);
     newFace->faceIndex = faceIndex;
+    newFace->dev = dev;
 
 #ifdef VKVG_USE_FREETYPE
     FT_Error res = FT_New_Memory_Face(cache->library, buffPtr->buffer, buffPtr->bufferSize, faceIndex, &newFace->face);
@@ -859,6 +920,7 @@ bool try_get_or_create_font_size (VkvgContext ctx, VkvgFont font) {
             return true;
         }
     }
+    LOG(VKVG_LOG_FONT, "Font size create\n");
 
     VkvgDevice dev = ctx->dev;
     if (dev->threadAware)
@@ -914,8 +976,7 @@ bool try_get_or_create_font_size (VkvgContext ctx, VkvgFont font) {
 #endif
     array_add_FontSize(&face->sizes, fntsize);
 
-    fntsize->dev = dev;
-    vkvg_device_reference(fntsize->dev);
+    //vkvg_device_reference(fntsize->dev);
 
     _init_next_line_in_tex_cache(fntsize);
 

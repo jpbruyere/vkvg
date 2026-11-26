@@ -201,7 +201,7 @@ TEST(text_simple) {
     vkvg_paint(ctx);
     vkvg_set_source_rgb(ctx, 1, 1, 1);
 
-    vkvg_load_font_from_path(ctx, "data/DancingScript-Regular.ttf");
+    vkvg_load_font_from_path(ctx, GET_PATH("fonts/DancingScript-Regular.ttf"));
     vkvg_set_font_size(ctx, 30);
     print_boxed(ctx, "abcdefghijklmnopqrstuvwxyz", 20, 60, 20);
     print_boxed(ctx, "ABC", 20, 160, 60);
@@ -218,7 +218,7 @@ TEST(text_font_file_path) {
     vkvg_set_source_rgb(ctx, 0, 0, 0);
     vkvg_paint(ctx);
     vkvg_set_source_rgb(ctx, 1, 1, 1);
-    vkvg_load_font_from_path(ctx, "data/DancingScript-Regular.ttf");
+    vkvg_load_font_from_path(ctx, GET_PATH("fonts/DancingScript-Regular.ttf"));
     vkvg_set_font_size(ctx, 30);
     print_boxed(ctx, "This is a test string!", 50, 20, 12);
     print_boxed(ctx, "This is a test string!", 50, 50, 20);
@@ -326,7 +326,7 @@ TEST(text_proto_sinaitic) {
     vkvg_paint(ctx);
     vkvg_set_source_rgb(ctx, 1, 1, 1);
 
-    vkvg_load_font_from_path(ctx, GET_PATH("Proto-Sinaitic15.ttf"));
+    vkvg_load_font_from_path(ctx, GET_PATH("fonts/Proto-Sinaitic15.ttf"));
     print_boxed(ctx, "hwhy", 100, 150, 60);
 
     vkvg_destroy(ctx);
@@ -361,7 +361,7 @@ TEST(text_scale_down) {
     vkvg_font_set_size(font, 60);
 
     vkvg_set_font(ctx,font);
-    vkvg_move_to(ctx, 2, 2);
+    vkvg_move_to(ctx, 100, 150);
     vkvg_scale(ctx, 0.1f,0.1f);
     vkvg_show_text(ctx, txt);
 

@@ -26,6 +26,8 @@ VkvgFont _create_font (VkvgDevice dev, FontFace face, float pointSize, font_var_
 
     vkvg_device_reference(font->dev);
 
+    LOG(VKVG_LOG_FONT, "Font Create: %s\n", get_face_family_name(font->face));
+
     atomic_init(&font->references, 1);
     return font;
 }
@@ -82,6 +84,8 @@ void vkvg_font_set_size (VkvgFont font, float pointSize) {
     LOG(VKVG_LOG_FONT, "Set Font size: %f -> %s\n", pointSize, get_face_family_name(font->face));
     //TODO:curSize handling
     font->curSize = NULL;
+    font->scale = 1.0f;
+    font->hasScale = false;
 }
 float vkvg_font_get_size (VkvgFont font) {
     if (vkvg_font_status(font))

@@ -169,7 +169,7 @@ typedef struct _font_var_t {
 
 // texture coordinates of one character in font cache array texture.
 typedef struct _glyph_ref {
-    CacheLine   line;       /* glyph bitmap ref */
+    CacheLine   line;       /* glyph bitmap ref, if null, glyph is not in cache */
     vec2i16     bmpDiff;    /* Difference in pixel between char bitmap top left corner and char glyph*/
     vec4        bounds;     /* normalized float bounds of character bitmap in font cache texture. */
 #ifdef VKVG_USE_FREETYPE
@@ -182,15 +182,16 @@ typedef struct _glyph_ref {
 // Current location in font cache texture array for new character addition. Each font holds such structure to locate
 // where to upload new chars.
 typedef struct _cache_line_t {
-    uint8_t pageIdx;  /* Current page number in font cache */
-    int     penY;     /* Current Y in cache for next char addition */
-    int     height;   /* Height of current line pointed by this structure in pixel */
-    bool    released; /* True after font destroy, may be reused for another font */
+    uint8_t  pageIdx;  /* Current page number in font cache */
+    int      penY;     /* Current Y in cache for next char addition */
+    int      height;   /* Height of current line pointed by this structure in pixel */
+    FontSize fontSize; /* True after font destroy, may be reused for another font */
 } cache_line_t;
 
 DIAGNOSTIC_DISABLE_UNUSED
 
 CTOR_ARRAY(CacheLine)
+ARRAY_DEL_ELT(CacheLine)
 CTOR_ARRAY(uint64_t)
 CTOR_ARRAY(FontSize)
 ARRAY_DEL_ELT(FontSize)
@@ -198,13 +199,14 @@ ARRAY_DEL_ELT(FontSize)
 typedef struct _cache_page_t {
     array_CacheLine lines;
     float           penY;
-    uint64_t        usageCounter;//incremented on each usage to purge cache from least accessed pages
+    atomic_uint_fast64_t lastUse;
 } cache_page_t;
 
 CTOR_ARRAY(cache_page_t)
 
 /* Font identification structure */
 typedef struct _vkvg_font_face_t{
+    VkvgDevice      dev;        // to access font cache when required
     FontBuffer      fontBuffer;
     array_uint64_t  queryHashes;
     int             faceIndex;
@@ -244,7 +246,6 @@ DIAGNOSTIC_RESTORE_UNUSED
 
 typedef struct _vkvg_font_size_t {
     FontFace        face;
-    VkvgDevice      dev;        // to access font cache when required
     uint32_t        pxSize;     // self computed pix size from pt with surface dpy used for size matching.
 #ifdef VKVG_USE_FREETYPE
     FT_Size         ftSize;   /* FT size rec */
@@ -289,14 +290,16 @@ typedef struct _font_cache_t {
     VkDescriptorSet  dsFont;      /* fonts glyphs texture atlas descriptor set */
 
     VkFormat        texFormat;    /* Format of the fonts texture array */
+    uint32_t        maxPages;     /* Max array layer count for texture cache*/
     uint8_t         texPixelSize; /* Size in byte of a single pixel in a font texture */
     VkFence         uploadFence;  /* Signaled when upload is finished */
     rwlock_t*       rwlock;       /* font cache global rw lock, used only if device is in thread aware mode
                                      (see: vkvg_device_set_thread_aware) */
     FontSize        activeSize;   /* if not null, that size uniquely holds write lock */
 
-    array_FontBuffer fontBuffers;
-    array_cache_page_t texPages;
+    array_FontBuffer     fontBuffers;
+    array_cache_page_t   texPages;
+    atomic_uint_fast64_t tick;    /* page age tick */
 } font_cache_t;
 
 vkvg_inline const char* get_face_family_name (FontFace face) {
@@ -308,14 +311,18 @@ vkvg_inline const char* get_face_family_name (FontFace face) {
     return name_ptr;
 #endif
 }
-
-void _fonts_cache_create(VkvgDevice dev, const char *fontDirs);
+void _fonts_cache_create(VkvgDevice dev, const char *fontDirs, uint32_t maxCachePages);
 void _font_cache_destroy(VkvgDevice dev);
 bool _font_cache_load_font_file_in_memory(vkvg_font_face_t* fontId);
 void _font_cache_show_text(VkvgContext ctx, const char* text);
 void _font_cache_text_extents(VkvgContext ctx, const char* text, int length, vkvg_text_extents_t* extents);
 void _font_cache_font_extents(VkvgContext ctx, vkvg_font_extents_t* extents);
 void _font_cache_update_context_descset(VkvgContext ctx);
+
+static inline void _font_cache_touch_page(font_cache_t *cache, cache_page_t *page) {
+    uint64_t now = atomic_fetch_add_explicit(&cache->tick, 1, memory_order_relaxed) + 1;
+    atomic_store_explicit(&page->lastUse, now, memory_order_relaxed);
+}
 
 glyph_ref get_cached_glyph (VkvgDevice dev, FontSize font, uint32_t gIndex);
 glyph_ref _put_glyph_in_cache(VkvgDevice dev, FontSize font, uint32_t gindex);

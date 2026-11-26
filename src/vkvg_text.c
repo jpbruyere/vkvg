@@ -190,15 +190,15 @@ void text_run_render(VkvgText tr, VkvgContext ctx) {
         vkvg_matrix_transform_point(&savedMat, &pen.x, &pen.y);
     }
 
-    VkvgDevice dev = tr->font->dev;
+    VkvgDevice dev = tr->font->face->dev;
     if (dev->threadAware)
         rwlock_rdlock(dev->fontCache->rwlock);
 
     for (uint32_t i = 0; i < glyph_count; ++i) {
         glyph_ref cr = get_cached_glyph(dev, f, glyph_info[i].codepoint);
 
-        /*if (vkvg_unlikely (f->status))
-            break;*/
+        if (vkvg_unlikely (!cr.line))
+            break;
 
         vec2  p0       = {pen.x + cr.bmpDiff.x + (tr->glyphs[i].x_offset >> 6),
                           pen.y - cr.bmpDiff.y + (tr->glyphs[i].y_offset >> 6)};
@@ -208,6 +208,8 @@ void text_run_render(VkvgText tr, VkvgContext ctx) {
 
         CacheLine l = cr.line;
         float uvY = (float)l->penY;
+
+        _font_cache_touch_page(dev->fontCache, &dev->fontCache->texPages.elements[l->pageIdx]);
 
         v.uv.x = cr.bounds.x;
         v.uv.y = uvY; // + cr.bounds.y
@@ -300,7 +302,7 @@ void text_run_render_on_path(VkvgText tr, VkvgContext ctx, float offsetX, float 
     }
     _ensure_renderpass_is_started(ctx);
 
-    VkvgDevice dev = tr->font->dev;
+    VkvgDevice dev = tr->font->face->dev;
     if (dev->threadAware)
         rwlock_rdlock(dev->fontCache->rwlock);
 

@@ -88,7 +88,7 @@ void _device_init(VkvgDevice dev, const vkvg_device_create_info_t* info) {
 
     //_device_create_pipeline_cache(dev);
     _device_createDescriptorSetLayout (dev);
-    _fonts_cache_create (dev, info->fontsDirectories);
+    _fonts_cache_create (dev, info->fontsDirectories, info->fontCacheMaxPages);
     _device_allocalte_dummy_descriptors(dev);
 
     if (dev->threadAware) {
