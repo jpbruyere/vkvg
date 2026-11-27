@@ -14,6 +14,110 @@
 #include <wchar.h>
 #include <time.h>
 
+// Bjoern Hoehrmann's UTF-8 State Magic Constants
+#define UTF8_ACCEPT 0
+#define UTF8_REJECT 1
+
+static const uint8_t utf8d[] = {
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, // 00..1f
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, // 20..3f
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, // 40..5f
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, // 60..7f
+    1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9, // 80..9f
+    7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7, // a0..bf
+    8,8,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2, // c0..df
+    0xa,0x3,0x3,0x3,0x3,0x3,0x3,0x3,0x3,0x3,0x3,0x3,0x3,0x4,0x3,0x3, // e0..ef
+    0xb,0x6,0x6,0x6,0x5,0x8,0x8,0x8,0x8,0x8,0x8,0x8,0x8,0x8,0x8,0x8, // f0..ff
+    0x0,0x1,0x2,0x3,0x5,0x8,0x7,0x1,0x1,0x1,0x4,0x6,0x1,0x1,0x1,0x1, // s0..s0
+    1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,0,1,0,1,1,1,1,1,1, // s1..s2
+    1,2,1,1,1,1,1,2,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1, // s3..s4
+    1,2,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,3,1,3,1,1,1,1,1,1, // s5..s6
+    1,3,1,1,1,1,1,3,1,3,1,1,1,1,1,1,1,3,1,1,1,1,1,1,1,1,1,1,1,1,1,1, // s7..s8
+};
+
+/**
+ * @brief Decodes a single byte stream step into a Unicode code point.
+ * @param state Pointer to the persistent decoder state tracker (initialize to UTF8_ACCEPT).
+ * @param codep Pointer to the resulting uint32_t Unicode scalar value.
+ * @param byte The raw next byte from the UTF-8 stream.
+ * @return uint32_t Returns UTF8_ACCEPT when a character is fully decoded.
+ */
+static inline uint32_t decode_utf8_byte(uint32_t *const restrict state, uint32_t *const restrict codep, uint8_t byte) {
+    uint32_t type = utf8d[byte];
+
+    *codep = (*state != UTF8_ACCEPT) ?
+                 (byte & 0x3fu) | (*codep << 6) :
+                 (0xffu >> type) & (byte);
+
+    *state = utf8d[256 + *state * 16 + type];
+    return *state;
+}
+/*static uint32_t inline decode(uint32_t* state, uint32_t* codep, uint32_t byte) {
+    uint32_t type = utf8d[byte];
+    *codep = (*state != UTF8_ACCEPT) ?
+                 (byte & 0x3fu) | (*codep << 6) :
+                 (0xff >> type) & (byte);
+
+    *state = utf8d[256 + *state*16 + type];
+    return *state;
+}*/
+
+// A perfectly optimized, branchless UTF-8 length lookup table
+static const uint8_t utf8_len_table[256] = {
+    // 0x00 to 0x7F: Standard ASCII (1 byte)
+    1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+    1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+    1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+    1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+
+    // 0x80 to 0xBF: Continuation bytes (invalid as first byte, but default to 1 to prevent infinite loops)
+    1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+    1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+
+    // 0xC0 to 0xDF: Multi-byte leaders (2 bytes)
+    2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2, 2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,
+
+    // 0xE0 to 0xEF: Multi-byte leaders (3 bytes)
+    3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,
+
+    // 0xF0 to 0xF7: Multi-byte leaders (4 bytes)
+    4,4,4,4,4,4,4,4,
+
+    // 0xF8 to 0xFF: Invalid UTF-8 (safely fallback to 1)
+    1,1,1,1,1,1,1,1
+};
+
+static inline uint32_t decode_unicode_codepoint(const uint8_t* text) {
+    if (text == NULL || *text == '\0')
+        return 0;
+
+    uint32_t state = UTF8_ACCEPT;
+    uint32_t codepoint = 0;
+    int i = 0;
+    while (text[i] != '\0') {
+        decode_utf8_byte(&state, &codepoint, text[i]);
+
+        if (state == UTF8_ACCEPT)
+            return codepoint;
+
+        if (state == UTF8_REJECT) {
+            LOG(VKVG_LOG_DEBUG, "Malformed utf8 string.\n");
+            return 0;
+        }
+
+        i++;
+    }
+
+           // If the loop finished but we never reached UTF8_ACCEPT, the string cut off abruptly
+    if (state == UTF8_ACCEPT)
+        return codepoint;
+    LOG(VKVG_LOG_DEBUG, "Error: Incomplete UTF-8 character sequence.\n");
+    return 0;
+}
+
+static inline int get_utf8_char_length(uint8_t first_byte) {
+    return utf8_len_table[first_byte];
+}
 #ifdef VKVG_USE_HARFBUZZ
 // Get harfBuzz buffer for provided text.
 hb_buffer_t* _get_hb_buffer(VkvgText textRun, const char* text, int length) {
@@ -74,9 +178,9 @@ vkvg_font_extents_t _get_text_font_extents(VkvgText tr) {
     else
         extents.max_y_advance = (float)metrics->max_advance / 64.f;
 #else
-    extents.ascent  = font->ascent;
-    extents.descent = font->descent;
-    extents.height = font->ascent - font->descent + font->lineGap;
+    extents.ascent  = tr->font->ascent;
+    extents.descent = tr->font->descent;
+    extents.height = tr->font->ascent - tr->font->descent + tr->font->lineGap;
     extents.max_x_advance = 0; // TODO
     extents.max_y_advance = 0;
 #endif
@@ -113,7 +217,7 @@ void text_run_init(VkvgText textRun, VkvgContext ctx, const char* text, int leng
 #else
         uint32_t gIndex = stbtt_FindGlyphIndex(&textRun->font->face->stbInfo, tmp[i]);
 #endif
-        glyph_ref cr = get_cached_glyph(textRun->font->dev, textRun->font, gIndex);
+        glyph_ref cr = get_cached_glyph(textRun->font->face->dev, textRun->font, gIndex);
         textRun->glyphs[i].codepoint = gIndex;
         textRun->glyphs[i].x_advance = cr.advance.x;
         textRun->glyphs[i].y_advance = cr.advance.y;
@@ -132,7 +236,7 @@ void text_run_init(VkvgText textRun, VkvgContext ctx, const char* text, int leng
     FT_Size_Metrics* metrics = &textRun->font->ftSize->metrics;
     textRun->extents.height  = (float)metrics->height / 64.f;
 #else
-    textRun->extents.height = textRun->font->ascent - textRun->font->descent + textRun->font->lineGap;
+    textRun->extents.height = textRun->font->height;
 #endif
     textRun->extents.x_advance = string_width_in_pixels;
     if (textRun->glyph_count > 0) {

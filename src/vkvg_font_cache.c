@@ -790,6 +790,8 @@ bool try_create_font_face_from_path (VkvgDevice dev, const char *fontFile, int f
         LOGE("stbtt_InitFont error 0x%x creating face in %s at line %d\n", result, __FILE__, __LINE__);
         return false;
     }
+    stbtt_GetFontVMetrics(&newFace->stbInfo, &newFace->ascent, &newFace->descent, &newFace->lineGap);
+
 #endif
     array_add_FontFace(&buffPtr->faces, newFace);
     *face = newFace;
@@ -932,17 +934,18 @@ bool try_get_or_create_font_size (VkvgContext ctx, VkvgFont font) {
         return false;
     }
     fntsize->face = face;
+    fntsize->pxSize = pxSize;
+
+    if (!face->sizes.size)
+        face->sizes = array_create_FontSize(5);//new face,
 
 #ifdef VKVG_USE_FREETYPE
     /*    if (face->numAxis && coords)
             font->coords = coords;*/
-    if (!face->sizes.size)
-        face->sizes = array_create_FontSize(5);//new face,
 
     FT_CHECK_SIZE(FT_New_Size (face->face, &fntsize->ftSize));
     FT_CHECK_SIZE(FT_Activate_Size(fntsize->ftSize));
     //TODO:handle fixed sizes
-    fntsize->pxSize = pxSize;
     FT_CHECK_SIZE(FT_Set_Pixel_Sizes(face->face, 0, pxSize));
     const FT_Size_Metrics* metrics = &fntsize->ftSize->metrics;
 #ifdef VKVG_USE_HARFBUZZ
@@ -962,18 +965,16 @@ bool try_get_or_create_font_size (VkvgContext ctx, VkvgFont font) {
         fntsize->height = metrics->height >> 6;
     else
         fntsize->height = face->face->height >> 6;
+#else
+    fntsize->charLookup     = (glyph_ref*)calloc(face->stbInfo.numGlyphs, sizeof(glyph_ref));
+    fntsize->scale          = stbtt_ScaleForMappingEmToPixels(&face->stbInfo, pxSize);
+    fntsize->height         = roundf(fntsize->scale * (face->ascent - face->descent + face->lineGap));
+    fntsize->ascent         = roundf(fntsize->scale * face->ascent);
+    fntsize->descent        = roundf(fntsize->scale * face->descent);
+    fntsize->lineGap        = roundf(fntsize->scale * face->lineGap);
+#endif
 
     fntsize->lines = array_create_CacheLine(2);
-#else
-    font->charSize       = pointSize;
-    stbtt_GetFontVMetrics(&face->stbInfo, &font->ascent, &font->descent, &font->lineGap);
-    font->charLookup     = (glyph_ref*)calloc(face->stbInfo.numGlyphs, sizeof(glyph_ref));
-    font->scale          = stbtt_ScaleForMappingEmToPixels(&face->stbInfo, font->charSize * surf->vdpi / 72.f);
-    font->height         = roundf(font->scale * (font->ascent - font->descent + font->lineGap));
-    font->ascent         = roundf(font->scale * font->ascent);
-    font->descent        = roundf(font->scale * font->descent);
-    font->lineGap        = roundf(font->scale * font->lineGap);
-#endif
     array_add_FontSize(&face->sizes, fntsize);
 
     //vkvg_device_reference(fntsize->dev);
@@ -1043,9 +1044,10 @@ void _font_cache_font_extents(VkvgContext ctx, vkvg_font_extents_t* extents) {
     /*if (ctx->dev->threadAware)
         mtx_unlock(&font->face->mutex);*/
 #else
-    extents->ascent  = font->ascent;
-    extents->descent = font->descent;
-    extents->height = font->ascent - font->descent + font->lineGap;
+    FontSize fs = font->curSize;
+    extents->ascent  = fs->ascent;
+    extents->descent = fs->descent;
+    extents->height = fs->height;
     extents->max_x_advance = 0; // TODO
     extents->max_y_advance = 0;
 #endif

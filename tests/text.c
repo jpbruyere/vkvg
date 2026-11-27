@@ -351,8 +351,8 @@ void testBoxed() {
     float penX = 10.f, penY = 30.f;
 
     VkvgFont font = vkvg_font_create(device, "mono");
-    vkvg_font_set_size(font, 10);
     vkvg_set_font(ctx, font);
+    vkvg_font_set_size(font, 16);
 
     vkvg_text_extents_t te = {0};
     vkvg_text_extents(ctx, txt, &te);
@@ -373,9 +373,9 @@ void testBoxed() {
 int main(int argc, char* argv[]) {
     no_test_size = true;
     vkh_log_level = VKVG_LOG_INFO;
-    //PERFORM_TEST(test0, argc, argv);
+    PERFORM_TEST(test0, argc, argv);
     PERFORM_TEST(testBoxed, argc, argv);
-    /*PERFORM_TEST(simple_text, argc, argv);
+    PERFORM_TEST(simple_text, argc, argv);
     PERFORM_TEST(variable_text, argc, argv);
     PERFORM_TEST(font_file_path, argc, argv);
     PERFORM_TEST(single_font_and_size, argc, argv);
@@ -384,7 +384,7 @@ int main(int argc, char* argv[]) {
     PERFORM_TEST(test, argc, argv);
     PERFORM_TEST(test1, argc, argv);
     PERFORM_TEST(test2, argc, argv);
-    PERFORM_TEST(proto_sinaitic, argc, argv);*/
+    PERFORM_TEST(proto_sinaitic, argc, argv);
 
     return 0;
 }
