@@ -23,7 +23,7 @@ typedef struct _vkvg_font_t {
     FT_F26Dot6      ptSize;     /* Font size in Point as fixed float 26.6 */
     //font_var_t*     coords;     // font variation coordinates
 #else
-    float           ptSize;   /* Font size in points */
+    uint32_t        ptSize;   /* Font size in points */
 #endif
     FontSize        curSize;
     bool            hasScale;

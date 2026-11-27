@@ -326,6 +326,10 @@ void _font_size_destroy (FontSize font) {
     /*if (font->coords)
         free(font->coords);*/
 #endif
+#ifdef VKVG_USE_HARFBUZZ
+    if (font->hb_font)
+        hb_font_destroy(font->hb_font);
+#endif
 
     for (int i = 0; i < font->lines.count; ++i) {
         cache_line_t* l = font->lines.elements[i];
@@ -745,7 +749,7 @@ bool try_create_font_face_from_path (VkvgDevice dev, const char *fontFile, int f
             free(buffPtr);
             return false;
         }
-#if defined(VKVG_USE_FREETYPE) && defined(VKVG_USE_HARFBUZZ)
+#if defined(VKVG_USE_HARFBUZZ)
         buffPtr->hb_blob = hb_blob_create((const char*)buffPtr->buffer, buffPtr->bufferSize, HB_MEMORY_MODE_READONLY, NULL, NULL);
 #endif
 
@@ -779,19 +783,20 @@ bool try_create_font_face_from_path (VkvgDevice dev, const char *fontFile, int f
         LOG(VKVG_LOG_FONT, "loading %s\n\tflags: %s\n", newFace->face->family_name, tmp);
 #endif
     }
-    #ifdef VKVG_USE_HARFBUZZ
-    newFace->hb_face = hb_face_create(buffPtr->hb_blob, faceIndex);
-    #endif
 #else
     int font_count = stbtt_GetNumberOfFonts(buffPtr->buffer);
     int offset = stbtt_GetFontOffsetForIndex(buffPtr->buffer, faceIndex & 0xFFFF);//variable font not handled by stbtt
     int result = stbtt_InitFont(&newFace->stbInfo, buffPtr->buffer, offset < 0 ? 0 : offset);
     if (!result) {
         LOGE("stbtt_InitFont error 0x%x creating face in %s at line %d\n", result, __FILE__, __LINE__);
+        free(newFace);
         return false;
     }
     stbtt_GetFontVMetrics(&newFace->stbInfo, &newFace->ascent, &newFace->descent, &newFace->lineGap);
 
+#endif
+#ifdef VKVG_USE_HARFBUZZ
+    newFace->hb_face = hb_face_create(buffPtr->hb_blob, faceIndex);
 #endif
     array_add_FontFace(&buffPtr->faces, newFace);
     *face = newFace;
@@ -942,37 +947,48 @@ bool try_get_or_create_font_size (VkvgContext ctx, VkvgFont font) {
 #ifdef VKVG_USE_FREETYPE
     /*    if (face->numAxis && coords)
             font->coords = coords;*/
-
     FT_CHECK_SIZE(FT_New_Size (face->face, &fntsize->ftSize));
     FT_CHECK_SIZE(FT_Activate_Size(fntsize->ftSize));
     //TODO:handle fixed sizes
     FT_CHECK_SIZE(FT_Set_Pixel_Sizes(face->face, 0, pxSize));
     const FT_Size_Metrics* metrics = &fntsize->ftSize->metrics;
-#ifdef VKVG_USE_HARFBUZZ
-    fntsize->hb_font = hb_font_create(face->hb_face);
-    hb_font_set_scale(fntsize->hb_font, metrics->x_ppem * 64, metrics->y_ppem * 64);
-    hb_font_set_ppem(fntsize->hb_font, metrics->x_ppem, metrics->y_ppem);
-    //hb_font_set_variations
-#else
-    /*if (font->coords) {
-        FT_Set_Var_Design_Coordinates(face->face, font->face->numAxis, font->coords);
-        font->face->coords = font->coords;
-    }*/
-#endif
     fntsize->charLookup = (glyph_ref*)calloc(face->face->num_glyphs, sizeof(glyph_ref));
 
     if (FT_IS_SCALABLE(face->face))
         fntsize->height = metrics->height >> 6;
     else
         fntsize->height = face->face->height >> 6;
+#ifdef VKVG_USE_HARFBUZZ
+#else
+    /*if (font->coords) {
+        FT_Set_Var_Design_Coordinates(face->face, font->face->numAxis, font->coords);
+        font->face->coords = font->coords;
+    }*/
+#endif
 #else
     fntsize->charLookup     = (glyph_ref*)calloc(face->stbInfo.numGlyphs, sizeof(glyph_ref));
     fntsize->scale          = stbtt_ScaleForMappingEmToPixels(&face->stbInfo, pxSize);
     fntsize->height         = roundf(fntsize->scale * (face->ascent - face->descent + face->lineGap));
     fntsize->ascent         = roundf(fntsize->scale * face->ascent);
     fntsize->descent        = roundf(fntsize->scale * face->descent);
-    fntsize->lineGap        = roundf(fntsize->scale * face->lineGap);
+    fntsize->lineGap        = roundf(fntsize->scale * face->lineGap);    
 #endif
+
+#ifdef VKVG_USE_HARFBUZZ
+    fntsize->hb_font = hb_font_create(face->hb_face);
+#ifdef VKVG_USE_FREETYPE
+    hb_font_set_scale(fntsize->hb_font, metrics->x_ppem * 64, metrics->y_ppem * 64);
+    hb_font_set_ppem(fntsize->hb_font, metrics->x_ppem, metrics->y_ppem);
+    //hb_font_set_variations
+#else
+    int hb_scale = (int)roundf((float)pxSize * 64.f);
+    hb_font_set_scale(fntsize->hb_font, hb_scale, hb_scale);
+    hb_font_set_ppem(fntsize->hb_font, pxSize, pxSize);
+    //hb_font_set_variations
+#endif
+#else
+#endif
+
 
     fntsize->lines = array_create_CacheLine(2);
     array_add_FontSize(&face->sizes, fntsize);
@@ -994,8 +1010,9 @@ void _font_lock_size (FontSize font) {
     FT_Face face = font->face->face;
     //if (face->size != font->ftSize || font->face->coords != font->coords) {
         FT_CHECK_RESULT(FT_Activate_Size(font->ftSize));
+/*
 #ifdef VKVG_USE_HARFBUZZ
-        /*hb_font_t* hbf = font->hb_font;
+        hb_font_t* hbf = font->hb_font;
         unsigned int num_coords = 0;
         const int* hb_coords = hb_font_get_var_coords_normalized(font->hb_font, &num_coords);
         if (hb_coords && num_coords > 0) {
@@ -1006,13 +1023,14 @@ void _font_lock_size (FontSize font) {
             }
             FT_Set_Var_Blend_Coordinates(face, num_coords, ft_coords);
             free(ft_coords);
-        }*/
+        }
 #else
         if (font->coords && font->face->coords != font->coords) {
             FT_Set_Var_Design_Coordinates(face, font->face->numAxis, font->coords);
             font->face->coords = font->coords;
         }
 #endif
+*/
     //}
 #endif
 }

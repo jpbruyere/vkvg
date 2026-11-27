@@ -33,10 +33,6 @@
 
 #ifdef VKVG_USE_HARFBUZZ
 #include <harfbuzz/hb.h>
-#if VKVG_USE_FREETYPE
-#include <harfbuzz/hb-ft.h>
-#endif
-#else
 #endif
 
 #ifdef VKVG_USE_FONTCONFIG
@@ -47,8 +43,6 @@
 #define FONT_CACHE_INIT_LAYERS  2
 #define FONT_FILE_NAME_MAX_SIZE 1024
 #define FONT_NAME_MAX_SIZE      128
-
-
 
 typedef struct _cache_line_t       *CacheLine;
 typedef struct _vkvg_font_buffer_t *FontBuffer;
@@ -110,15 +104,15 @@ typedef struct _vkvg_font_face_t{
 #ifdef VKVG_USE_FREETYPE
     FT_Face         face;     /* FreeType face*/
     signed long*    coords;   /* Active coordinates for variable fonts */
-    #ifdef VKVG_USE_HARFBUZZ
-    hb_face_t*      hb_face;
-    #endif
     unsigned int    numAxis;  /* face axis count */
 #else
     stbtt_fontinfo  stbInfo; /* stb_truetype structure */
     int             ascent;  /* unscalled stb font metrics */
     int             descent;
     int             lineGap;
+#endif
+#ifdef VKVG_USE_HARFBUZZ
+    hb_face_t*      hb_face;
 #endif
     array_FontSize  sizes;   /* loaded font size array */
 } vkvg_font_face_t;
@@ -130,7 +124,7 @@ typedef struct _vkvg_font_buffer_t {
     uint64_t    fontPathHash;
     size_t      bufferSize;
     unsigned char*  buffer;
-#if defined(VKVG_USE_FREETYPE) && defined(VKVG_USE_HARFBUZZ)
+#ifdef VKVG_USE_HARFBUZZ
     hb_blob_t*      hb_blob;
 #endif
     array_FontFace  faces;
@@ -147,14 +141,14 @@ typedef struct _vkvg_font_size_t {
 #ifdef VKVG_USE_FREETYPE
     FT_Size         ftSize;   /* FT size rec */
     //font_var_t*     coords;   /* Variable fonts axes coordinates */
-    #ifdef VKVG_USE_HARFBUZZ
-    hb_font_t*      hb_font;    /* HarfBuzz font instance*/
-    #endif
 #else
     float           scale;    /* scale factor for the given size */
     int             ascent;   /* scalled stb font metrics */
     int             descent;
     int             lineGap;
+#endif
+#ifdef VKVG_USE_HARFBUZZ
+    hb_font_t*      hb_font;    /* HarfBuzz font instance*/
 #endif
     glyph_ref*      charLookup; /* Lookup table of characteres in cache, if not found, upload is queued*/
     array_CacheLine lines;      /* texture reference where to add new glyph bmp's in cache */
