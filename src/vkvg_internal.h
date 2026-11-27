@@ -113,18 +113,16 @@ static inline uint64_t fnv1a_64_str(const char *const restrict str) {
 #endif
 
 #if defined(__STDC_NO_THREADS__) || (defined(__APPLE__) && !defined(__has_include))
-#include "tinycthread.h"
+#include "deps/tinycthread.h"
 #elif defined(__has_include)
 #if __has_include(<threads.h>)
 #include <threads.h>
 #else
-#include "tinycthread.h"
+#include "deps/tinycthread.h"
 #endif
 #else
 #include <threads.h>
 #endif
-#include "deps/tinycthread.h"
-
 
 #include "cross_os.h"
 #include "array.h"

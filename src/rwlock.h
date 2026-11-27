@@ -1,8 +1,13 @@
 #ifndef RWLOCK_H
 #define RWLOCK_H
 
+#if __has_include(<threads.h>)
 #include <threads.h>
+#else
+#include "deps/tinycthread.h"
+#endif
 #include <stdbool.h>
+
 
 typedef struct {
     mtx_t mtx;

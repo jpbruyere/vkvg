@@ -26,8 +26,7 @@ freely, subject to the following restrictions:
  * Added casts from time_t to DWORD to avoid warnings on VC++.
  * Fixed time retrieval on POSIX systems.
  */
-
-#if !__has_include(<threads.h>)
+#if (defined(__has_include) && !__has_include(<threads.h>)) || (defined(__STDC_NO_THREADS__) || defined(__APPLE__))
 
 #include "tinycthread.h"
 #include <stdlib.h>

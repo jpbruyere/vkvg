@@ -46,7 +46,7 @@ freely, subject to the following restrictions:
  * documentation. A good place to start is:
  * tinycthread.h.
  */
-#if !__has_include(<threads.h>)
+#if (defined(__has_include) && !__has_include(<threads.h>)) || (defined(__STDC_NO_THREADS__) || defined(__APPLE__))
 /* Which platform are we on? */
 #if !defined(_TTHREAD_PLATFORM_DEFINED_)
 #if defined(_WIN32) || defined(__WIN32__) || defined(__WINDOWS__)
