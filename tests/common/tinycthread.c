@@ -26,7 +26,7 @@ freely, subject to the following restrictions:
  * Added casts from time_t to DWORD to avoid warnings on VC++.
  * Fixed time retrieval on POSIX systems.
  */
-
+#if (defined(__has_include) && !__has_include(<threads.h>)) || (defined(__STDC_NO_THREADS__) || defined(__APPLE__))
 #include "tinycthread.h"
 #include <stdlib.h>
 
@@ -523,4 +523,5 @@ int _tthread_clock_gettime(clockid_t clk_id, struct timespec* ts) {
 #endif
     return 0;
 }
+#endif
 #endif // _TTHREAD_EMULATE_CLOCK_GETTIME_

@@ -296,7 +296,7 @@ void text_run_render(VkvgText tr, VkvgContext ctx) {
 
     VkvgDevice dev = tr->font->face->dev;
     if (dev->threadAware)
-        rwlock_rdlock(dev->fontCache->rwlock);
+        rwlock_rdlock(&dev->fontCache->rwlock);
 
     for (uint32_t i = 0; i < glyph_count; ++i) {
         glyph_ref cr = get_cached_glyph(dev, f, glyph_info[i].codepoint);
@@ -348,9 +348,9 @@ void text_run_render(VkvgText tr, VkvgContext ctx) {
         //if active size, holds write lock
         if (dev->fontCache->activeSize == f) {
             dev->fontCache->activeSize = NULL;
-            rwlock_wrunlock(dev->fontCache->rwlock);
+            rwlock_wrunlock(&dev->fontCache->rwlock);
         } else {
-            rwlock_rdunlock(dev->fontCache->rwlock);
+            rwlock_rdunlock(&dev->fontCache->rwlock);
         }
     }
 
@@ -408,7 +408,7 @@ void text_run_render_on_path(VkvgText tr, VkvgContext ctx, float offsetX, float 
 
     VkvgDevice dev = tr->font->face->dev;
     if (dev->threadAware)
-        rwlock_rdlock(dev->fontCache->rwlock);
+        rwlock_rdlock(&dev->fontCache->rwlock);
 
     FontSize f = tr->font;
     Vertex v   = {{0}, ctx->curColor, {0, 0, -1}};
@@ -524,9 +524,9 @@ void text_run_render_on_path(VkvgText tr, VkvgContext ctx, float offsetX, float 
         //if active size, holds write lock
         if (dev->fontCache->activeSize == f) {
             dev->fontCache->activeSize = NULL;
-            rwlock_wrunlock(dev->fontCache->rwlock);
+            rwlock_wrunlock(&dev->fontCache->rwlock);
         } else {
-            rwlock_rdunlock(dev->fontCache->rwlock);
+            rwlock_rdunlock(&dev->fontCache->rwlock);
         }
     }
 

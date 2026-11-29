@@ -3,7 +3,7 @@
  * guarded blit on final surface.
  */
 #include "test.h"
-#include "tinycthread.h"
+#include THREAD_INCLUDE
 
 #define THREAD_COUNT 32
 
@@ -55,7 +55,7 @@ void fixedSizeRects() {
     for (uint32_t i = 0; i < THREAD_COUNT; i++)
         thrd_create(&threads[i], drawRectsThread, NULL);
 
-    const struct timespec ts = {1, 0};
+    const struct timespec ts = {0, 10};
     while (finishedThreadCount < THREAD_COUNT)
         thrd_sleep(&ts, NULL);
 

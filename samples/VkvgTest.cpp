@@ -37,8 +37,9 @@ void VkvgTest::initTest(SampleApp *app) {
 
     if (app->offscreen) {
         vkvg_device_create_info_t info = {0};
+        info.threadAware = app->thread_aware;
         device = vkvg_device_create(&info);
-        surf   = vkvg_surface_create_ms(device, app->width, app->height, VK_SAMPLE_COUNT_8_BIT);
+        surf   = vkvg_surface_create_ms(device, app->width, app->height, app->samples);
         vkvg_surface_set_dpy(surf, 96, 96);
         return;
     }
@@ -48,10 +49,10 @@ void VkvgTest::initTest(SampleApp *app) {
         vkh_device_get_vkdev(app->vkhDev),
         app->presentQIndex,
         0,
-        false
+        app->thread_aware
     };
     device = vkvg_device_create(&info);
-    surf   = vkvg_surface_create_ms(device, app->width, app->height, VK_SAMPLE_COUNT_8_BIT);
+    surf   = vkvg_surface_create_ms(device, app->width, app->height, app->samples);
     vkvg_surface_set_dpy(surf, 96, 96);
 
     vkh_presenter_build_blit_cmd(app->renderer, vkvg_surface_get_vk_image(surf), app->width, app->height);

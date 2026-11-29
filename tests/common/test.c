@@ -147,7 +147,6 @@ void init_test(uint32_t width, uint32_t height) {
     else
         e = vkengine_create(preferedPhysicalDeviceType, VK_PRESENT_MODE_MAILBOX_KHR, width, height);
 
-    VkhPresenter r = e->renderer;
     vkengine_set_key_callback(e, key_callback);
     vkengine_set_mouse_but_callback(e, mouse_button_callback);
     vkengine_set_cursor_pos_callback(e, mouse_move_callback);
@@ -157,7 +156,7 @@ void init_test(uint32_t width, uint32_t height) {
         vkh_app_get_inst(e->app),
         vkh_device_get_phy(e->dev),
         vkh_device_get_vkdev(e->dev),
-        e->gQFamIdx, 0};
+        e->gQFamIdx, 0, threadAware};
 
     device = vkvg_device_create(&info);
 }

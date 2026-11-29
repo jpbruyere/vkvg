@@ -40,20 +40,21 @@ class SampleApp {
     VkPhysicalDeviceProperties       gpu_props;
 
   public:
-    uint32_t              width       = 512;
-    uint32_t              height      = 512;
-    uint32_t              iterations  = 0;
-    uint32_t              testSize    = 500;
-    std::vector<uint32_t> logSeverity = {1};
-    uint32_t              logType     = 0;
-    bool                  listGpus    = false;
-    bool                  save_img    = false;
-    int32_t               gpuIndex    = -1;
-    VkSampleCountFlags    samples     = VK_SAMPLE_COUNT_1_BIT;
+    uint32_t              width         = 512;
+    uint32_t              height        = 512;
+    uint32_t              iterations    = 0;
+    uint32_t              testSize      = 500;
+    std::vector<uint32_t> logSeverity   = {1};
+    uint32_t              logType       = 0;
+    bool                  listGpus      = false;
+    bool                  save_img      = false;
+    bool                  thread_aware  = false;
+    int32_t               gpuIndex      = -1;
+    VkSampleCountFlags    samples       = VK_SAMPLE_COUNT_1_BIT;
 
     std::vector<uint32_t> testsToRun;
-    VkPhysicalDeviceType  preferedGPU = VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU;
-    VkPresentModeKHR      presentMode = VK_PRESENT_MODE_MAILBOX_KHR;
+    VkPhysicalDeviceType  preferedGPU   = VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU;
+    VkPresentModeKHR      presentMode   = VK_PRESENT_MODE_MAILBOX_KHR;
 
     GLFWwindow*  win;
     VkSurfaceKHR vkSurf;

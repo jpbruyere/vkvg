@@ -140,7 +140,7 @@ void _fonts_cache_create(VkvgDevice dev, const char* fontDirs, uint32_t maxCache
     dev->fontCache = cache;
 
     if (dev->threadAware)
-        rwlock_init(cache->rwlock);
+        rwlock_init(&cache->rwlock);
 
 #ifdef VKVG_USE_FONTCONFIG
     if (!FcInit()) {
@@ -399,7 +399,7 @@ void _font_cache_destroy(VkvgDevice dev) {
 #endif
 
     if (dev->threadAware)
-        rwlock_destroy(cache->rwlock);
+        rwlock_destroy(&cache->rwlock);
 
     free(dev->fontCache);
 }
@@ -666,7 +666,7 @@ glyph_ref get_cached_glyph (VkvgDevice dev, FontSize font, uint32_t gIndex) {
     }
     if (!font->charLookup[gIndex].line) {
         if (dev->threadAware && font != dev->fontCache->activeSize) {
-            while (!rwlock_try_upgrade(dev->fontCache->rwlock)) {
+            while (!rwlock_try_upgrade(&dev->fontCache->rwlock)) {
                 if (font->charLookup[gIndex].line != NULL)
                     return font->charLookup[gIndex];
             }
@@ -931,7 +931,7 @@ bool try_get_or_create_font_size (VkvgContext ctx, VkvgFont font) {
 
     VkvgDevice dev = ctx->dev;
     if (dev->threadAware)
-        rwlock_wrlock(dev->fontCache->rwlock);
+        rwlock_wrlock(&dev->fontCache->rwlock);
 
     FontSize fntsize = (FontSize)calloc(1, sizeof(vkvg_font_size_t));
     if (!fntsize) {
@@ -998,7 +998,7 @@ bool try_get_or_create_font_size (VkvgContext ctx, VkvgFont font) {
     _init_next_line_in_tex_cache(fntsize);
 
     if (dev->threadAware)
-        rwlock_wrunlock(dev->fontCache->rwlock);
+        rwlock_wrunlock(&dev->fontCache->rwlock);
 
     font->curSize = fntsize;
     //fntsize->lastUse = _get_ticks_ms();

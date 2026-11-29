@@ -182,7 +182,7 @@ typedef struct _font_cache_t {
     uint32_t        maxPages;     /* Max array layer count for texture cache*/
     uint8_t         texPixelSize; /* Size in byte of a single pixel in a font texture */
     VkFence         uploadFence;  /* Signaled when upload is finished */
-    rwlock_t*       rwlock;       /* font cache global rw lock, used only if device is in thread aware mode
+    rwlock_t        rwlock;       /* font cache global rw lock, used only if device is in thread aware mode
                                      (see: vkvg_device_set_thread_aware) */
     FontSize        activeSize;   /* if not null, that size uniquely holds write lock */
 
