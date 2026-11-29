@@ -16,7 +16,8 @@ class OdometerApp : public VkvgApp {
 
     void Init() override {
         VkvgApp::Init();
-        odometerFont = vkvg_font_create(device, "roboto:bold", 46);
+        odometerFont = vkvg_font_create(device, "roboto:bold");
+        vkvg_font_set_size(odometerFont , 46);
     }
 
     void CleanUp() override {

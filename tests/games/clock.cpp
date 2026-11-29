@@ -14,7 +14,8 @@ class ClockApp : public VkvgApp {
 
     void Init ()  override {
         VkvgApp::Init();
-        font = vkvg_font_create(device, "sans:bold", 20);
+        font = vkvg_font_create(device, "sans:bold");
+        vkvg_font_set_size(font, 20);
     }
 
     void CleanUp () override {

@@ -25,9 +25,12 @@ class SpeedoApp : public VkvgApp {
 
     void Init() override {
         VkvgApp::Init();
-        font14 = vkvg_font_create (device, "sans-serif", 14);
-        font16 = vkvg_font_create (device, "sans-serif", 16);
-        font48 = vkvg_font_create (device, "sans-serif", 48);
+        font14 = vkvg_font_create (device, "sans-serif");
+        vkvg_font_set_size(font14, 14);
+        font16 = vkvg_font_create (device, "sans-serif");
+        vkvg_font_set_size(font16, 16);
+        font48 = vkvg_font_create (device, "sans-serif");
+        vkvg_font_set_size(font48, 48);
     }
 
     void CleanUp() override {

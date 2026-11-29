@@ -185,11 +185,16 @@ public:
         VkvgApp::Init();
         icons = new IconRegistry(device);
 
-        font = vkvg_font_create(device, "sans:bold", 20);
-        fontPlace = vkvg_font_create(device, "sans:bold", 40);
-        fontPlaceM = vkvg_font_create(device, "sans:bold", 30);
-        fontPlaceS = vkvg_font_create(device, "sans:bold", 20);
-        fontRoads = vkvg_font_create(device, "sans", 12);
+        font = vkvg_font_create(device, "sans:bold");
+        vkvg_font_set_size(font, 20);
+        fontPlace = vkvg_font_create(device, "sans:bold");
+        vkvg_font_set_size(fontPlace, 40);
+        fontPlaceM = vkvg_font_create(device, "sans:bold");
+        vkvg_font_set_size(fontPlaceM, 30);
+        fontPlaceS = vkvg_font_create(device, "sans:bold");
+        vkvg_font_set_size(fontPlaceS, 20);
+        fontRoads = vkvg_font_create(device, "sans");
+        vkvg_font_set_size(fontRoads, 12);
 
         //if (sqlite3_open("/mnt/data/osm/bruxelles.mbtiles", &mbtiles_db) != SQLITE_OK) {
         if (sqlite3_open("/mnt/data/osm/ciney.mbtiles", &mbtiles_db) != SQLITE_OK) {
