@@ -2,6 +2,8 @@ cmake_minimum_required(VERSION 3.14)
 
 project(samples C CXX)
 
+FIND_PACKAGE(Threads REQUIRED)
+
 include(FetchContent)
 
 FetchContent_Declare(
@@ -33,12 +35,14 @@ target_include_directories("${PROJECT_NAME}" PRIVATE
   "${CMAKE_SOURCE_DIR}/vkh/include"
   "${CMAKE_SOURCE_DIR}/vkh/src"
 )
-target_link_libraries("${PROJECT_NAME}" PRIVATE
-  vkvg
-  vkh
-  ${Vulkan_LIBRARIES}
-  ${GLFW3_LIBRARY}
-  argparse
+target_link_libraries("${PROJECT_NAME}"
+  PRIVATE
+    Threads::Threads
+    vkvg
+    vkh
+    ${Vulkan_LIBRARIES}
+    ${GLFW3_LIBRARY}
+    argparse
 )
 
 

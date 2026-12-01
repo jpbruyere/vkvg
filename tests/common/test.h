@@ -8,6 +8,19 @@
 
 #include "rnd.h"
 
+#if defined(__has_include)
+#if __has_include(<threads.h>) && !defined(__STDC_NO_THREADS__)
+#define THREAD_INCLUDE <threads.h>
+#else
+#define THREAD_INCLUDE "tinycthread.h"
+#endif
+#elif !defined(__STDC_NO_THREADS__) && !defined(__APPLE__)
+#define THREAD_INCLUDE <threads.h>
+#else
+#define THREAD_INCLUDE "tinycthread.h"
+#endif
+
+
 #define M_PIF        3.14159265359f /* float pi */
 #define M_PIF_MULT_2 6.28318530718f
 #ifndef M_PI

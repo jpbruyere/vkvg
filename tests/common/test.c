@@ -147,18 +147,16 @@ void init_test(uint32_t width, uint32_t height) {
     else
         e = vkengine_create(preferedPhysicalDeviceType, VK_PRESENT_MODE_MAILBOX_KHR, width, height);
 
-    VkhPresenter r = e->renderer;
     vkengine_set_key_callback(e, key_callback);
     vkengine_set_mouse_but_callback(e, mouse_button_callback);
     vkengine_set_cursor_pos_callback(e, mouse_move_callback);
     vkengine_set_scroll_callback(e, scroll_callback);
 
     vkvg_device_create_info_t info = {
-        samples, false,
         vkh_app_get_inst(e->app),
         vkh_device_get_phy(e->dev),
         vkh_device_get_vkdev(e->dev),
-        e->gQFamIdx, 0};
+        e->gQFamIdx, 0, threadAware};
 
     device = vkvg_device_create(&info);
 }
@@ -472,7 +470,7 @@ void perform_test(void (*testfunc)(void), const char* testName, int argc, char* 
 
 void perform_test_offscreen(void (*testfunc)(void), const char* testName, int argc, char* argv[]) {
 
-    vkvg_device_create_info_t info = { samples };
+    vkvg_device_create_info_t info = {0};
     device = vkvg_device_create(&info);
     // vkvg_device_set_dpy(device, 96, 96);
     surf = vkvg_surface_create(device, test_width, test_height);

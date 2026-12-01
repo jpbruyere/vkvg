@@ -23,6 +23,11 @@ int main(int argc, char** argv) {
         .help("test size when applicable")
         .default_value<uint32_t>(500)
         .store_into<uint32_t>(app.testSize);
+    program.add_argument("-t", "--thread")
+        .help("enable thread aware mode on VkvgDevice")
+        .default_value(false)
+        .implicit_value(true)
+        .store_into(app.save_img);
 
 #if defined(DEBUG) && defined(VKVG_DBG_UTILS)
     program.add_argument("--severity")
@@ -36,9 +41,9 @@ int main(int argc, char** argv) {
         .store_into<uint32_t>(app.logType);
 #endif
 
-    program.add_argument("-t", "--test-indices")
+    program.add_argument("-n", "--numbers")
         .default_value<std::vector<uint32_t>>({})
-        .help("test indices to run")
+        .help("space separated list of test indices to run, use <-l> option to list tests")
         .scan<'u', uint32_t>()
         .nargs(argparse::nargs_pattern::at_least_one);
 
@@ -48,7 +53,13 @@ int main(int argc, char** argv) {
         .implicit_value(true)
         .store_into(app.save_img);
 
-    program.add_argument("--list-tests")
+    program.add_argument("-o", "--offscreen")
+        .help("perform tests offscreen")
+        .default_value(false)
+        .implicit_value(true)
+        .store_into(app.offscreen);
+
+    program.add_argument("-l", "--list-tests")
         .help("Get tests list")
         .default_value(false)
         .implicit_value(true);
@@ -58,7 +69,10 @@ int main(int argc, char** argv) {
         .default_value(false)
         .implicit_value(true)
         .store_into(app.listGpus);
-    program.add_argument("-g", "--gpu").help("GPU index").default_value<int32_t>(-1).store_into<int32_t>(app.gpuIndex);
+    program.add_argument("-g", "--gpu").
+        help("GPU index")
+        .default_value<int32_t>(-1)
+        .store_into<int32_t>(app.gpuIndex);
 
     try {
         program.parse_args(argc, argv);
@@ -76,7 +90,7 @@ int main(int argc, char** argv) {
         exit(0);
     }
 
-    app.testsToRun = program.get<std::vector<uint32_t>>("--test-indices");
+    app.testsToRun = program.get<std::vector<uint32_t>>("--numbers");
 
 #if defined(DEBUG) && defined(VKVG_DBG_UTILS)
     app.logSeverity = program.get<std::vector<uint32_t>>("--severity");
@@ -84,6 +98,5 @@ int main(int argc, char** argv) {
 
     //vkvg_log_level = VKVG_LOG_ERR | VKVG_LOG_WARN | VKVG_LOG_INFO;
 
-    app.Init();
     app.Run();
 }

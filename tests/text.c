@@ -1,6 +1,7 @@
 #include "test.h"
 
-static const char* txt = "The quick brown fox jumps over the lazy dog";
+static const char* txt = "The quick brown fox jumps over the lazy dog.";
+//static const char* txt = "TOTOTOTOTOTOTOTOTOTOTOTOTOTOTOTO";
 static const char* txt2 = "いろはにほへと ちりぬるを わかよたれそ つねならむ";
 
 void print(VkvgContext ctx, float penY, uint32_t size) {
@@ -176,7 +177,8 @@ void test() {
 void single_font_and_size() {
     VkvgContext ctx = vkvg_create(surf);
     vkvg_clear(ctx);
-    VkvgFont font = vkvg_font_create(surf, "mono", 20);
+    VkvgFont font = vkvg_font_create(device, "mono");
+    vkvg_font_set_size(font, 20);
     for (uint32_t i = 0; i < test_size; i++) {
         randomize_color(ctx);
         float x = rndf() * test_width;
@@ -195,8 +197,10 @@ void simple_text() {
     vkvg_paint(ctx);
     vkvg_set_source_rgb(ctx, 1, 1, 1);
 
-    VkvgFont mono = vkvg_font_create(surf, "mono", 12);
-    VkvgFont norm = vkvg_font_create_from_file(surf, "data/Proto-Sinaitic15.ttf", 0, 24);
+    VkvgFont mono = vkvg_font_create(device, "mono");
+    vkvg_font_set_size(mono, 12);
+    VkvgFont norm = vkvg_font_create_from_file(device, "data/Proto-Sinaitic15.ttf", 0);
+    vkvg_font_set_size(norm, 24);
     vkvg_set_font (ctx, mono);
     vkvg_move_to(ctx, 20, 50);
     vkvg_show_text(ctx, "hwhy");
@@ -229,7 +233,8 @@ void variable_text() {
     vkvg_paint(ctx);
     vkvg_set_source_rgb(ctx, 1, 1, 1);
 
-    VkvgFont noto = vkvg_font_create(surf, "Noto Sans JP:fontvariations=wght=150", 30);
+    VkvgFont noto = vkvg_font_create(device, "Noto Sans JP:fontvariations=wght=150");
+    vkvg_font_set_size(noto, 30);
 
     vkvg_set_font (ctx, noto);
     vkvg_move_to(ctx, 20, 50);
@@ -237,14 +242,16 @@ void variable_text() {
 
     vkvg_font_destroy(noto);
 
-    noto = vkvg_font_create(surf, "Noto Sans JP:fontvariations=wght=900", 30);
+    noto = vkvg_font_create(device, "Noto Sans JP:fontvariations=wght=900");
+    vkvg_font_set_size(noto, 30);
     vkvg_set_font (ctx, noto);
     vkvg_move_to(ctx, 20, 150);
     vkvg_show_text(ctx, txt2);
 
     vkvg_font_destroy(noto);
 
-    noto = vkvg_font_create(surf, "Cantarell:fontvariations=wght=900", 30);
+    noto = vkvg_font_create(device, "Cantarell:fontvariations=wght=900");
+    vkvg_font_set_size(noto, 30);
     vkvg_set_font (ctx, noto);
     vkvg_move_to(ctx, 20, 200);
     vkvg_show_text(ctx, txt);
@@ -260,7 +267,8 @@ void font_file_path() {
     vkvg_set_source_rgb(ctx, 0, 0, 0);
     vkvg_paint(ctx);
     vkvg_set_source_rgb(ctx, 1, 1, 1);
-    vkvg_load_font_from_path(ctx, "data/DancingScript-Regular.ttf", 50);
+    vkvg_load_font_from_path(ctx, "data/DancingScript-Regular.ttf");
+    vkvg_set_font_size(ctx, 50);
     print_boxed(ctx, "This is a test string!", 50, 20, 12);
     print_boxed(ctx, "This is a test string!", 50, 50, 20);
     print_boxed(ctx, "ANOTHER ONE TO CHECK..", 50, 80, 20);
@@ -297,7 +305,8 @@ void random_font_and_size() {
         float    y = rndf() * test_height;
         uint32_t c = (uint32_t)(rndf() * 80) + 1;
         uint32_t f = (uint32_t)(rndf() * 4);
-        VkvgFont font = vkvg_font_create(surf, fonts[f], c);
+        VkvgFont font = vkvg_font_create(device, fonts[f]);
+        vkvg_font_set_size(font, c);
         vkvg_set_font(ctx,font);
         vkvg_move_to(ctx, x, y);
         vkvg_show_text(ctx, "This is a test string!");
@@ -312,14 +321,60 @@ void proto_sinaitic() {
     vkvg_paint(ctx);
     vkvg_set_source_rgb(ctx, 1, 1, 1);
 
-    vkvg_load_font_from_path(ctx, "data/Proto-Sinaitic15.ttf", 50);
+    vkvg_load_font_from_path(ctx, "data/Proto-Sinaitic15.ttf");
+    vkvg_set_font_size(ctx, 50);
     print_boxed(ctx, "hwhy", 100, 150, 60);
 
+    vkvg_destroy(ctx);
+}
+void test0() {
+    VkvgContext ctx = vkvg_create(surf);
+    vkvg_set_source_rgba(ctx, 0,0,0,1);
+    vkvg_paint(ctx);
+    vkvg_set_source_rgba(ctx, 1,1,1,1);
+
+    VkvgFont font = vkvg_font_create(device, "mono");
+    vkvg_font_set_size(font, 16);
+    vkvg_set_font(ctx, font);
+    vkvg_move_to(ctx, 10, 30);
+    vkvg_show_text(ctx, txt);
+    vkvg_font_destroy(font);
+    vkvg_destroy(ctx);
+
+}
+void testBoxed() {
+    VkvgContext ctx = vkvg_create(surf);
+    vkvg_set_source_rgba(ctx, 0,0,0,1);
+    vkvg_paint(ctx);
+    vkvg_set_source_rgba(ctx, 1,1,1,1);
+
+    float penX = 10.f, penY = 30.f;
+
+    VkvgFont font = vkvg_font_create(device, "mono");
+    vkvg_set_font(ctx, font);
+    vkvg_font_set_size(font, 16);
+
+    vkvg_text_extents_t te = {0};
+    vkvg_text_extents(ctx, txt, &te);
+    vkvg_font_extents_t fe = {0};
+    vkvg_font_extents(ctx, &fe);
+
+    vkvg_rectangle(ctx, penX, penY - fe.ascent, te.width, fe.height);
+    vkvg_set_source_rgb(ctx, 0.2f, 0.2f, 0.7f);
+    vkvg_fill(ctx);
+
+    vkvg_move_to(ctx, penX, penY);
+    vkvg_set_source_rgb(ctx, 1, 1, 1);
+    vkvg_show_text(ctx, txt);
+
+    vkvg_font_destroy(font);
     vkvg_destroy(ctx);
 }
 int main(int argc, char* argv[]) {
     no_test_size = true;
     vkh_log_level = VKVG_LOG_INFO;
+    PERFORM_TEST(test0, argc, argv);
+    PERFORM_TEST(testBoxed, argc, argv);
     PERFORM_TEST(simple_text, argc, argv);
     PERFORM_TEST(variable_text, argc, argv);
     PERFORM_TEST(font_file_path, argc, argv);

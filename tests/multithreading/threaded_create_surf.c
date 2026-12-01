@@ -1,5 +1,5 @@
 #include "test.h"
-#include "tinycthread.h"
+#include THREAD_INCLUDE
 
 #define THREAD_COUNT 16
 
