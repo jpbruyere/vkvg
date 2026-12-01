@@ -342,16 +342,13 @@ void text_run_render(VkvgText tr, VkvgContext ctx) {
 
     _finish_path(ctx);
     _add_point(ctx, pen.x, pen.y);
-    _flush_chars_to_tex(tr->font);
 
     if (dev->threadAware) {
-        //if active size, holds write lock
-        if (dev->fontCache->activeSize == f) {
-            dev->fontCache->activeSize = NULL;
-            rwlock_wrunlock(&dev->fontCache->rwlock);
-        } else {
-            rwlock_rdunlock(&dev->fontCache->rwlock);
-        }
+        if (rwlock_cur_thrd_has_wlock(&dev->fontCache->rwlock))
+            _flush_chars_to_tex(tr->font);
+        rwlock_unlock(&dev->fontCache->rwlock);
+    } else {
+        _flush_chars_to_tex(tr->font);
     }
 
     /*if (ctx->fontCacheImg != ctx->dev->fontCache->texture) {
@@ -518,16 +515,13 @@ void text_run_render_on_path(VkvgText tr, VkvgContext ctx, float offsetX, float 
 
     _finish_path(ctx);
     _add_point(ctx, pen.x, pen.y);
-    _flush_chars_to_tex(tr->font);
 
     if (dev->threadAware) {
-        //if active size, holds write lock
-        if (dev->fontCache->activeSize == f) {
-            dev->fontCache->activeSize = NULL;
-            rwlock_wrunlock(&dev->fontCache->rwlock);
-        } else {
-            rwlock_rdunlock(&dev->fontCache->rwlock);
-        }
+         if (rwlock_cur_thrd_has_wlock(&dev->fontCache->rwlock))
+            _flush_chars_to_tex(tr->font);
+        rwlock_unlock(&dev->fontCache->rwlock);
+    } else {
+        _flush_chars_to_tex(tr->font);
     }
 
     /*if (ctx->fontCacheImg != ctx->dev->fontCache->texture) {

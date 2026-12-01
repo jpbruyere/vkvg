@@ -660,19 +660,19 @@ glyph_ref get_cached_glyph (VkvgDevice dev, FontSize font, uint32_t gIndex) {
     glyph_ref gr;
     if (vkvg_unlikely (gIndex > get_face_glyph_count(font->face))) {
         LOGW("glyph index out of bounds: idx:%d glyphsCount: %d\n", gIndex, get_face_glyph_count(font->face));
-        if (!font->charLookup[0].line) // load default glyph 0
-            font->charLookup[0] = _put_glyph_in_cache(dev, font, 0);
-        return font->charLookup[0]; // set default glyph for index
+        gIndex = 0; // load default glyph 0
     }
     if (!font->charLookup[gIndex].line) {
-        if (dev->threadAware && font != dev->fontCache->activeSize) {
-            while (!rwlock_try_upgrade(&dev->fontCache->rwlock)) {
-                if (font->charLookup[gIndex].line != NULL)
+        if (dev->threadAware && !rwlock_cur_thrd_has_wlock(&dev->fontCache->rwlock)) {
+            if (!rwlock_try_upgrade(&dev->fontCache->rwlock)) {
+                if (font->charLookup[gIndex].line != NULL) {
+                    rwlock_downgrade(&dev->fontCache->rwlock);
                     return font->charLookup[gIndex];
+                }
             }
-            //got the write lock, set active size
-
-            dev->fontCache->activeSize = font;
+#ifdef VKVG_USE_FREETYPE
+            FT_CHECK_RESULT(FT_Activate_Size(font->ftSize));
+#endif
         }
         font->charLookup[gIndex] = _put_glyph_in_cache(dev, font, gIndex);
     }
@@ -809,13 +809,23 @@ bool try_get_or_create_font_face_from_query (VkvgDevice dev, const char* querySt
     uint64_t queryHash = fnv1a_64_str(queryString);
     *face = NULL;
 
+    if (dev->threadAware)
+        rwlock_rdlock(&cache->rwlock);
+
 #ifdef VKVG_USE_FONTCONFIG
     if (try_get_font_face_from_query_hash(cache, queryHash, face)
 #ifdef VKVG_USE_FREETYPE
         && (*face)->numAxis > 0 //?
 #endif
-        )
+        ) {
+        if (dev->threadAware)
+            rwlock_rdunlock(&cache->rwlock);
+
         return true;
+    }
+
+    if (dev->threadAware)
+        rwlock_try_upgrade(&cache->rwlock);
 
     FcPattern* request = FcNameParse((const FcChar8*)queryString);
 
@@ -884,6 +894,8 @@ bool try_get_or_create_font_face_from_query (VkvgDevice dev, const char* querySt
 */
         FcPatternDestroy(request);
         FcPatternDestroy(font);
+        if (dev->threadAware)
+            rwlock_wrunlock(&cache->rwlock);
         return true;
     }
 exit_failed:
@@ -893,6 +905,8 @@ exit_failed:
     if (try_get_font_face_from_query_hash(cache, queryHash, face))
         return true;
 #endif
+    if (dev->threadAware)
+        rwlock_wrunlock(&cache->rwlock);
     return false;
 }
 
