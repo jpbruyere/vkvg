@@ -16,7 +16,7 @@ typedef struct {
     cnd_t upgrade_cond;
     int active_readers;
     int waiting_writers;
-    bool writer_active;
+    unsigned long writer_active;
     bool upgrade_pending;
 } rwlock_t;
 
@@ -28,7 +28,8 @@ void rwlock_rdunlock(rwlock_t *rw);
 
 void rwlock_wrlock(rwlock_t *rw);
 void rwlock_wrunlock(rwlock_t *rw);
-
+void rwlock_unlock(rwlock_t *rw);
+bool rwlock_cur_thrd_has_wlock(rwlock_t *rw);
 // Atomically upgrades a held read lock to a write lock.
 // Returns true if upgraded atomically without releasing the read lock.
 // Returns false if another thread was already upgrading (in which case,

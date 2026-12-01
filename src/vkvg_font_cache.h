@@ -184,7 +184,6 @@ typedef struct _font_cache_t {
     VkFence         uploadFence;  /* Signaled when upload is finished */
     rwlock_t        rwlock;       /* font cache global rw lock, used only if device is in thread aware mode
                                      (see: vkvg_device_set_thread_aware) */
-    FontSize        activeSize;   /* if not null, that size uniquely holds write lock */
 
     array_FontBuffer     fontBuffers;
     array_cache_page_t   texPages;

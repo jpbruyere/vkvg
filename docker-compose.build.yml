@@ -25,7 +25,8 @@ services:
     image: debian-c-builder:trixie
     environment:
       - DISTRO=debian
-      - BUILD_DOC=on
+      - BUILD_DOC=off
+      - XDG_CACHE_HOME=/tmp/.cache
     deploy:
       resources:
         limits:
