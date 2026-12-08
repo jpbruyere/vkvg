@@ -295,8 +295,9 @@ void text_run_render(VkvgText tr, VkvgContext ctx) {
     }
 
     VkvgDevice dev = tr->font->face->dev;
+    font_cache_t* cache = dev->fontCache;
     if (dev->threadAware)
-        rwlock_rdlock(&dev->fontCache->rwlock);
+        rwlock_rdlock(&cache->rwlock);
 
     for (uint32_t i = 0; i < glyph_count; ++i) {
         glyph_ref cr = get_cached_glyph(dev, f, glyph_info[i].codepoint);
@@ -313,7 +314,7 @@ void text_run_render(VkvgText tr, VkvgContext ctx) {
         CacheLine l = cr.line;
         float uvY = (float)l->penY;
 
-        _font_cache_touch_page(dev->fontCache, &dev->fontCache->texPages.elements[l->pageIdx]);
+        _font_cache_touch_page(cache, &cache->texPages.elements[l->pageIdx]);
 
         v.uv.x = cr.bounds.x;
         v.uv.y = uvY; // + cr.bounds.y
@@ -344,9 +345,9 @@ void text_run_render(VkvgText tr, VkvgContext ctx) {
     _add_point(ctx, pen.x, pen.y);
 
     if (dev->threadAware) {
-        if (rwlock_cur_thrd_has_wlock(&dev->fontCache->rwlock))
+        if (rwlock_cur_thrd_has_wlock(&cache->rwlock))
             _flush_chars_to_tex(tr->font);
-        rwlock_unlock(&dev->fontCache->rwlock);
+        rwlock_unlock(&cache->rwlock);
     } else {
         _flush_chars_to_tex(tr->font);
     }
@@ -404,8 +405,9 @@ void text_run_render_on_path(VkvgText tr, VkvgContext ctx, float offsetX, float 
     _ensure_renderpass_is_started(ctx);
 
     VkvgDevice dev = tr->font->face->dev;
+    font_cache_t* cache = dev->fontCache;
     if (dev->threadAware)
-        rwlock_rdlock(&dev->fontCache->rwlock);
+        rwlock_rdlock(&cache->rwlock);
 
     FontSize f = tr->font;
     Vertex v   = {{0}, ctx->curColor, {0, 0, -1}};
@@ -430,6 +432,8 @@ void text_run_render_on_path(VkvgText tr, VkvgContext ctx, float offsetX, float 
 
     for (uint32_t i = 0; i < glyph_count; ++i) {
         glyph_ref cr = get_cached_glyph(dev, f, glyph_info[i].codepoint);
+
+        _font_cache_touch_page(cache, &cache->texPages.elements[cr.line->pageIdx]);
 
         float glyphAdv =  (float)(tr->glyphs[i].x_advance >> 6);
         float halfGlyphW = glyphAdv * 0.5f;

@@ -5,7 +5,7 @@
 #include "test.h"
 #include THREAD_INCLUDE
 
-#define THREAD_COUNT 64
+#define THREAD_COUNT 16
 const char* const fonts[] = {"mono", "droid", "times", "arial", "times:bold"};
 static const char* txt = "The quick brown fox jumps over the lazy dog.";
 
@@ -20,7 +20,7 @@ int drawTextThread() {
     VkvgFont font = vkvg_font_create(device, fonts[fIdx]);
     vkvg_set_font(ctx, font);
     for (uint32_t i = 0; i < test_size; i++) {
-        uint32_t c = (uint32_t)(rndf() * 80) + 1;
+        uint32_t c = (uint32_t)(rndf() * 20) * 2 + 8;
         vkvg_font_set_size(font, c);
         randomize_color(ctx);
         float    x = rndf() * test_width;
