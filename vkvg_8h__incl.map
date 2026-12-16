@@ -1,11 +1,11 @@
 <map id="/home/runner/work/vkvg/vkvg/include/vkvg.h" name="/home/runner/work/vkvg/vkvg/include/vkvg.h">
-<area shape="rect" id="Node000001" title="Main header of the VKVG library." alt="" coords="109,5,290,45"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="5,93,76,119"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="163,48,77,90,75,85,160,43"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="101,93,175,119"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="187,47,158,84,153,81,182,44"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="200,93,324,119"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="217,44,246,81,242,84,212,47"/>
-<area shape="rect" id="Node000005" title=" " alt="" coords="349,93,431,119"/>
-<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="246,43,350,86,348,91,244,48"/>
+<area shape="rect" id="Node000001" title="Main header of the VKVG library." alt="" coords="108,5,288,50"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,98,76,126"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="158,53,80,93,78,88,154,49"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="100,98,173,126"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="184,49,157,87,154,83,179,52"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="198,98,321,126"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="215,48,243,86,238,85,213,53"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="345,98,426,126"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="248,48,344,91,339,92,247,53"/>
 </map>
