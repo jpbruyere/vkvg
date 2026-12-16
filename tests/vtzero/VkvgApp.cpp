@@ -347,7 +347,7 @@ void VkvgApp::Run() {
         if (!vkh_presenter_draw(renderer)) {
             vkh_presenter_get_size(renderer, &width, &height);
             vkvg_surface_destroy(surf);
-            surf = vkvg_surface_create(device, width, height);
+            surf = vkvg_surface_create_ms(device, width, height, VK_SAMPLE_COUNT_8_BIT);
             vkvg_surface_set_dpy(surf, 96, 96);
             vkh_presenter_build_blit_cmd(renderer, vkvg_surface_get_vk_image(surf), width, height);
             vkDeviceWaitIdle(vkh_device_get_vkdev(vkhDev));
